@@ -21,6 +21,8 @@ import nomi.android.traffic.api.nexttrain.NextTrainDebug
 import nomi.android.traffic.api.fastcar.FastCarShadow
 import nomi.android.traffic.api.google.GoogleFeed
 import nomi.android.traffic.api.google.read.GoogleStepReader
+import nomi.android.traffic.api.nextsubway.NextSubway
+import nomi.android.traffic.api.routelegs.RouteLegs
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
 import nomi.traffic.MapAppNotifyAccess
 import nomi.android.traffic.api.nextbus.NextBusNoInfoDebug
@@ -225,12 +227,20 @@ class NaverNavigationNotificationListenerService : NotificationListenerService()
             )
         } catch (_: Throwable) {
         }
+        val transferCues = listOfNotNull(title, text, bigText)
         try {
-            TransferShadow.tick(listOfNotNull(title, text, bigText), transferReading)
+            TransferShadow.tick(transferCues, transferReading)
+            if (transferCues.any { it.contains("하차 후 환승") }) {
+                val note = RouteLegs.noteExplicitSubway(NextSubway.snapshot())
+                RouteCardAccess.naverIntake(this).noteTransfer(
+                    note,
+                    System.currentTimeMillis(),
+                )
+            }
         } catch (_: Throwable) {
         }
         try {
-            BusTransferShadow.tick(listOfNotNull(title, text, bigText), transferReading)
+            BusTransferShadow.tick(transferCues, transferReading)
         } catch (_: Throwable) {
         }
         try {

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import nomi.android.traffic.api.transfer.Transfer
 import nomi.android.traffic.scope.CurrentGuidanceScope
+import nomi.android.traffic.scope.GuidanceKind
 import nomi.android.traffic.speech.SpeechLedger
 import nomi.android.traffic.speech.SpeechMouth
 import nomi.android.traffic.speech.SpeechSink
@@ -64,6 +65,8 @@ class NavigationEventSpeaker(
             Log.i(NaverMapNotification.TAG, "[NAVER_TRIP] briefing skip late_click_same_route=$key")
             return
         }
+        // Pin before the delay window so 10/5/2/곧 are not skipped for empty pin.
+        if (bus) ensureBusPinForBrief(line)
         val delayMs = NaverTripStartSession.msUntilBriefing(now)
         val id = synchronized(lock) { startBrief.schedule(line, bus, now + delayMs) }
         Log.i(NaverMapNotification.TAG, "[NAVER_TRIP] briefing scheduled delayMs=$delayMs")
@@ -99,7 +102,28 @@ class NavigationEventSpeaker(
         val spokenAt = System.currentTimeMillis()
         NaverTripStartSession.markSpoken(spokenAt)
         NaverTripStartSession.noteBriefed(briefRouteKey(due.line), spokenAt)
-        if (due.bus) naverBusWait.noteSpoken()
+        if (due.bus) {
+            // StartBriefingShadow can speak without trip-start pin; ladder needs the pin.
+            ensureBusPinForBrief(due.line)
+            naverBusWait.noteSpoken()
+        }
+    }
+
+    /** Pin only when empty so a prior trip-start seed is not wiped. */
+    private fun ensureBusPinForBrief(briefText: String) {
+        if (naverBusWait.pinnedBusLines().isNotEmpty()) return
+        val snap = CurrentGuidanceScope.snapshot()
+        val fromScope = snap.line?.trim().orEmpty()
+            .takeIf { it.isNotEmpty() && snap.kind == GuidanceKind.BUS }
+            .orEmpty()
+        val fromBrief = briefRouteKey(briefText)
+            ?.removeSuffix("번")
+            ?.trim()
+            .orEmpty()
+        val line = fromScope.ifEmpty { fromBrief }
+        if (line.isEmpty()) return
+        naverBusWait.pinBusLine(line)
+        Log.i(NaverMapNotification.TAG, "[NAVER_PIN] bus brief=$line")
     }
 
     private fun offerNaverTransit(event: NavigationEvent) {
@@ -279,7 +303,7 @@ class NavigationEventSpeaker(
                 return
             }
             Log.i(NaverMapNotification.TAG, "[NAVER_SUBWAY_STAGE] speak $line")
-            speak(line)
+            speak(line, mustSpeak = true)
             return
         }
         val focused = synchronized(lock) {
@@ -298,7 +322,7 @@ class NavigationEventSpeaker(
             NaverMapNotification.TAG,
             "[NAVER_BUS_STAGE] speak $line",
         )
-        speak(line)
+        speak(line, mustSpeak = true)
     }
 
     private fun offerGoogleTransit(event: NavigationEvent) {
@@ -358,9 +382,22 @@ class NavigationEventSpeaker(
 
     private var lastSpoken: SpeechMouth.Spoken? = null
 
-    private fun speak(text: String) {
-        val admitted = SpeechMouth.admit(text, System.currentTimeMillis(), lastSpoken)
+    /**
+     * @param mustSpeak ladder stages (10/5/2/곧) must reach TTS. Mouth still
+     * gates identical rungs; if it would swallow a new stage, force through.
+     */
+    private fun speak(text: String, mustSpeak: Boolean = false) {
+        val now = System.currentTimeMillis()
+        val admitted = SpeechMouth.admit(text, now, lastSpoken)
         if (admitted == null) {
+            if (mustSpeak) {
+                val forced = SpeechMouth.forceAdmit(text, now)
+                lastSpoken = forced
+                Log.i(NaverMapNotification.TAG, "[MUST_SPEAK] mouth_override text=$text")
+                NaverTripStartDebug.step6(text = text, path = "must_speak")
+                sink.speak(text.trim())
+                return
+            }
             NaverTripStartDebug.step6(text = text, path = "mouth_swallowed")
             return
         }

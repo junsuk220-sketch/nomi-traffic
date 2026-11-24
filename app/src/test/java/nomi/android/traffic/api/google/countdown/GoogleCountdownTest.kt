@@ -78,6 +78,27 @@ class GoogleCountdownTest {
     }
 
     @Test
+    fun `large delay after soon reopens five two soon`() {
+        GoogleCountdown.onStep(wait("오후 1:35"), at(13, 33))
+        assertEquals(
+            "81번, 81번 버스, 곧 도착합니다.",
+            GoogleCountdown.onTick(at(13, 34)),
+        )
+
+        assertEquals(
+            "81번, 81번 버스가 4분 후 도착해요.",
+            GoogleCountdown.onStep(wait("오후 1:45"), at(13, 41)),
+        )
+        assertEquals(
+            listOf(
+                "81번, 81번 버스가 2분 후 도착해요.",
+                "81번, 81번 버스, 곧 도착합니다.",
+            ),
+            run(at(13, 43), at(13, 44)),
+        )
+    }
+
+    @Test
     fun `transfer wait starts a new count`() {
         GoogleCountdown.onStep(wait("오후 10:33"), at(22, 30))
         GoogleCountdown.onStep(GoogleStep.Ride("마두역(중)", 5, "정류장", 5, "오후 11:21"), at(22, 34))

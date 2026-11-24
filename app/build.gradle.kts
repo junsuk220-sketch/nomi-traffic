@@ -14,8 +14,8 @@ android {
         applicationId = "nomi.traffic"
         minSdk = 26
         targetSdk = 36
-        versionCode = 186
-        versionName = "1.0.1-google-hold"
+        versionCode = 192
+        versionName = "1.0.1-must-speak-ladder"
         buildConfigField("String", "SEOUL_SUBWAY_API_KEY", quote(seoulSubwayApiKey()))
     }
 

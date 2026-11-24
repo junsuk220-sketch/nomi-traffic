@@ -187,25 +187,27 @@ class BusWaitCoreTest {
     }
 
     @Test
-    fun `jump 9 to 3 skips 5 inside the cooldown then 2 after`() {
+    fun `jump 9 to 3 holds 5 in cooldown then 2 after skips it`() {
         val core = BusWaitCore()
         core.seed("81")
         assertEquals(10, core.observe(listOf(bus("81", "9분")), 1_000L)!!.speakStage)
+        // 3분(=5) during cooldown: silence only — rung stays open until a lower stage closes it.
         assertNull(core.observe(listOf(bus("81", "3분")), 1_001L)!!.speakStage)
         assertEquals(2, core.observe(listOf(bus("81", "2분")), 1_000L + GAP)!!.speakStage)
     }
 
     @Test
-    fun `briefing at 6 skips 10 and 5 then speaks 2`() {
+    fun `briefing cooldown keeps 5 then speaks it after then 2`() {
         val core = BusWaitCore()
         core.seed("81")
         core.noteSpoken(1_000L)
         assertNull(core.observe(listOf(bus("81", "6분")), 13_000L)!!.speakStage)
         assertNull(core.observe(listOf(bus("81", "5분")), 60_000L)!!.speakStage)
-        assertEquals(2, core.observe(listOf(bus("81", "2분")), 1_000L + GAP)!!.speakStage)
+        assertEquals(5, core.observe(listOf(bus("81", "5분")), 1_000L + GAP)!!.speakStage)
+        assertEquals(2, core.observe(listOf(bus("81", "2분")), 1_000L + GAP * 2)!!.speakStage)
         assertEquals(
             1,
-            core.observe(listOf(bus("81", "곧 도착")), 1_000L + GAP + CONFIRM)!!.speakStage,
+            core.observe(listOf(bus("81", "곧 도착")), 1_000L + GAP * 2 + CONFIRM)!!.speakStage,
         )
     }
 

@@ -89,8 +89,10 @@ class GoogleCellsTest {
     }
 
     @Test
-    fun `board stays silent`() {
-        assertEquals(emptyList<String>(), run(GoogleBoard::onStep))
+    fun `board speaks once for the same line and stop`() {
+        val board = steps()[3]
+        assertEquals("81번 버스에 탑승하세요.", GoogleBoard.onStep(board))
+        assertNull(GoogleBoard.onStep(board))
     }
 
     @Test
@@ -210,6 +212,8 @@ class GoogleCellsTest {
     fun `say helpers`() {
         assertEquals("오후 6시", GoogleSay.clock("오후 6:00"))
         assertEquals("3호선", GoogleSay.line("3호선"))
+        assertEquals("81번", GoogleSay.line("81"))
+        assertEquals("M7412번", GoogleSay.line("M7412"))
         assertEquals("3호선으로", GoogleSay.ro("3호선"))
         assertEquals("경의중앙선으로", GoogleSay.ro("경의중앙선"))
         assertEquals("공항철도로", GoogleSay.ro("공항철도"))

@@ -392,6 +392,50 @@ class NextSubwayTest {
     }
 
     @Test
+    fun `explicit alight transfer fills a subway missing from the learned chain`() {
+        NextSubway.consider(
+            listOf(
+                "3호선 정발산역 승차",
+                "안내 중",
+                "길안내를 시작합니다.",
+            ),
+        )
+
+        val target = NextSubway.consider(
+            listOf(
+                "이번 역(약수역)에서 하차 후 환승",
+                "내리는 문 왼쪽, 약수역 6호선으로 환승",
+            ),
+        )
+
+        assertEquals("6호선", target!!.line)
+        assertEquals("약수역", target.station)
+        assertEquals(
+            listOf("3호선 정발산역", "6호선 약수역"),
+            NextSubway.chain().map { "${it.line} ${it.station}" },
+        )
+        assertEquals(
+            "약수역",
+            NextSubway.takeTransferTarget(
+                listOf(
+                    "이번 역(약수역)에서 하차 후 환승",
+                    "내리는 문 왼쪽, 약수역 6호선으로 환승",
+                ),
+            )!!.station,
+        )
+    }
+
+    @Test
+    fun `bare destination line still cannot fill the transfer chain`() {
+        NextSubway.consider(
+            listOf("3호선 정발산역 승차", "안내 중", "길안내를 시작합니다."),
+        )
+        NextSubway.consider(listOf("선릉역 2호선", "까지 이동", "안내 중"))
+
+        assertEquals(listOf("3호선"), NextSubway.chain().map { it.line })
+    }
+
+    @Test
     fun `bus first route has the subway as a transfer`() {
         NextSubway.consider(
             listOf(

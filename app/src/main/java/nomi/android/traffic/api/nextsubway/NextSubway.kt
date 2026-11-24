@@ -53,6 +53,13 @@ object NextSubway {
         if (!open && !started) return null
         open = true
         val scoped = selected(cleaned)
+        val lateTransfer = explicitTransferBoard(scoped)
+        if (lateTransfer != null) {
+            mergeChain(listOf(lateTransfer))
+            fact = lateTransfer
+            stationExplicit = true
+            lineExplicit = true
+        }
         learnChain(scoped, startTick = cleaned.any { isStartPhrase(it) })
         val parsed = NextSubwayParser.parse(scoped)
         val merged = if (parsed == null) fact else merge(fact, parsed)
@@ -208,6 +215,24 @@ object NextSubway {
         }
         stationLineBoard.matchEntire(text)?.let {
             return NextSubwayFact(line = it.groupValues[2].trim(), station = it.groupValues[1].trim())
+        }
+        return null
+    }
+
+    /**
+     * Late gap-fill only: Naver's alight notification can be the first place
+     * that names a missing transfer board (`약수역 6호선으로 환승`).
+     * Requiring both the alight-transfer cue and station+line avoids treating
+     * a destination such as `선릉역 2호선` as a board.
+     */
+    private fun explicitTransferBoard(cues: List<String>): NextSubwayFact? {
+        if (cues.none { it.contains("하차 후 환승") }) return null
+        for (cue in cues) {
+            val match = stationLineTransfer.find(cue.trim()) ?: continue
+            return NextSubwayFact(
+                line = match.groupValues[2].trim(),
+                station = match.groupValues[1].trim(),
+            )
         }
         return null
     }
@@ -437,6 +462,8 @@ object NextSubway {
         )
     private val stationLineBoard =
         Regex("""^([가-힣0-9]+역)\s+((?:\d+호선)|(?:[가-힣A-Za-z0-9]+선))\s*열차\s*승차$""")
+    private val stationLineTransfer =
+        Regex("""([가-힣0-9]+역)\s+((?:\d+호선)|(?:[가-힣A-Za-z0-9]+선))\s*으로\s*환승""")
     private val carsToken =
         Regex("""빠른\s*(?:하차|환승)\s*[:：]?\s*([0-9]+(?:-[0-9]+)?)""")
     private val alightInParens = Regex("""이번\s*역\s*\(([^)]+)\)""")
