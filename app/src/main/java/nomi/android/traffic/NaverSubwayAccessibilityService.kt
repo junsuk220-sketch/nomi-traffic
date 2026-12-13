@@ -7,6 +7,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import nomi.android.traffic.eventfirst.EventFirstEngine
 import nomi.android.traffic.eventfirst.NaverA11yGuidanceEnd
+import nomi.android.traffic.api.bangmyeon.NaverDirectionConfirmDebug
+import nomi.android.traffic.api.bangmyeon.NaverDirectionConfirmShadow
 import nomi.android.traffic.api.briefing.StartBriefingShadow
 import nomi.android.traffic.api.briefing.StartBriefingShadowDebug
 import nomi.android.traffic.api.transfer.TransferShadow
@@ -327,6 +329,10 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
                 NavigationEventVoice.noteNaverPrepareAlight(it)
             }
             NavigationEventVoice.noteNaverAlightStops(screenBlobs)
+            try {
+                NaverDirectionConfirmShadow.onScreen(screenBlobs, live, now)
+            } catch (_: Throwable) {
+            }
 
             if (live && NaverTripStartSession.holdBusWait(now)) {
                 return
@@ -438,6 +444,7 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
         awaitBoardDirection = false
         boardDirectionReadyAtMs = 0L
         pendingBoardDirection = null
+        NaverDirectionConfirmShadow.reset()
     }
 
     override fun onServiceConnected() {
@@ -455,6 +462,8 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
         TransferShadowDebug.emit("feed_attached a11y")
         NextTrainDebug.attach(filesDir)
         NextTrainDebug.emit("feed_attached a11y")
+        NaverDirectionConfirmDebug.attach(filesDir)
+        NaverDirectionConfirmDebug.emit("feed_attached a11y")
         NextBusNoInfoDebug.attach(filesDir)
         NextBusNoInfoDebug.emit("feed_attached a11y")
         RouteLegsDebug.attach(filesDir)

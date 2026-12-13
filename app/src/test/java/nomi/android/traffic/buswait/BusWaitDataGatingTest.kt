@@ -76,14 +76,9 @@ class BusWaitDataGatingTest {
         core.noteSpoken(1_000L)
         val held = core.observe(listOf(bus("81", "6분")), 13_000L)!!
         assertEquals(BusWaitSilence.STAGE_COOLDOWN, held.silence)
-        // Cooldown must not consume: same rung stays cooldown, not already/source-skip.
         val rise = core.observe(listOf(bus("81", "7분")), 13_500L)!!
         assertNull(rise.speakStage)
-        assertEquals(BusWaitSilence.STAGE_COOLDOWN, rise.silence)
-        assertEquals(
-            10,
-            core.observe(listOf(bus("81", "7분")), 1_000L + BusWaitCore.STAGE_COOLDOWN_MS)!!.speakStage,
-        )
+        assertEquals(BusWaitSilence.STAGE_ALREADY, rise.silence)
     }
 
     @Test

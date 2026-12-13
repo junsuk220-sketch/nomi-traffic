@@ -23,6 +23,7 @@ object FieldLogs {
         "nomi-transfer.log",
         "nomi-fastcar.log",
         "nomi-nexttrain.log",
+        "nomi-direction.log",
         "nomi-bustransfer.log",
         "nomi-tripstart.log",
         "nomi-nextbus.log",

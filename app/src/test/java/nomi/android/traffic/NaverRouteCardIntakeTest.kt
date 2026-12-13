@@ -167,7 +167,7 @@ class NaverRouteCardIntakeTest {
     }
 
     @Test
-    fun `live card lists every boarding from the first`() {
+    fun `live card lists every boarding after the first`() {
         val legs = nomi.android.traffic.api.routelegs.RouteLegs
         legs.resetForTest()
         legs.observe(
@@ -193,7 +193,7 @@ class NaverRouteCardIntakeTest {
         val cards = repo.recent()
         assertEquals(1, cards.size)
         assertEquals(
-            "81번 라페스타.먹자골목 · 서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
+            "서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
             cards[0].transferNote,
         )
         legs.resetForTest()
@@ -223,7 +223,7 @@ class NaverRouteCardIntakeTest {
         )
         naver.onScreen("인천지방법원 부천지원", liveGuidance = true, atMillis = 20L)
         assertEquals(
-            "3호선 정발산역 · 경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
+            "경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
             repo.recent().single().transferNote,
         )
         legs.resetForTest()
@@ -250,10 +250,7 @@ class NaverRouteCardIntakeTest {
         )
         val court = repo.recent().first { it.destinationName == "인천지방법원" }
         val branch = repo.recent().first { it.destinationName == "인천지방법원 부천지원" }
-        assertEquals(
-            "3호선 정발산역 · 경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
-            court.transferNote,
-        )
+        assertEquals("경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC", court.transferNote)
         assertNull(branch.transferNote)
         legs.observe(
             listOf(
@@ -267,11 +264,11 @@ class NaverRouteCardIntakeTest {
         )
         naver.onScreen("인천지방법원 부천지원", liveGuidance = true, atMillis = 30L)
         assertEquals(
-            "3호선 정발산역 · 경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
+            "경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
             repo.recent().first { it.destinationName == "인천지방법원" }.transferNote,
         )
         assertEquals(
-            "3호선 정발산역 · 서해 대곡역 · 1호선 소사역 · 4번 제물포역",
+            "서해 대곡역 · 1호선 소사역 · 4번 제물포역",
             repo.recent().first { it.destinationName == "인천지방법원 부천지원" }.transferNote,
         )
         legs.resetForTest()
@@ -317,7 +314,7 @@ class NaverRouteCardIntakeTest {
             listOf("길안내를 시작합니다.", "인천지방법원까지 이동"),
         )
         assertEquals(
-            "3호선 정발산역 · 서해 대곡역 · 1호선 소사역 · 4번 제물포역",
+            "서해 대곡역 · 1호선 소사역 · 4번 제물포역",
             repo.recent().single().transferNote,
         )
         legs.resetForTest()

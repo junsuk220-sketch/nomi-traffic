@@ -255,21 +255,18 @@ class BusWaitCore {
     )
 
     private fun gatedStage(eta: String, nowMs: Long, switched: Boolean): StageOut {
-        val stage = stageForEta(eta) ?: return StageOut(null, silenceForRejectedStage(eta))
-        // Already closed on this vehicle — do not re-open via cooldown.
-        if (stage in stages) {
-            return StageOut(null, silenceForRejectedStage(eta))
-        }
-        // Cooldown before accept: silence must not consume the rung.
-        if (stage > 1) {
-            val last = lastSpokenAtMs
-            if (!switched && last != null && nowMs - last < STAGE_COOLDOWN_MS) {
-                return StageOut(null, BusWaitSilence.STAGE_COOLDOWN)
-            }
-        }
         val accepted = acceptStage(eta) ?: return StageOut(null, silenceForRejectedStage(eta))
+        val (stage, skipped) = accepted
+        if (stage <= 1) {
+            lastSpokenAtMs = nowMs
+            return StageOut(stage, null, skipped)
+        }
+        val last = lastSpokenAtMs
+        if (!switched && last != null && nowMs - last < STAGE_COOLDOWN_MS) {
+            return StageOut(null, BusWaitSilence.STAGE_COOLDOWN, skipped)
+        }
         lastSpokenAtMs = nowMs
-        return StageOut(accepted.stage, null, accepted.skipped)
+        return StageOut(stage, null, skipped)
     }
 
     private fun silenceForRejectedStage(eta: String): BusWaitSilence {

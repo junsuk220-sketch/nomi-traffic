@@ -228,51 +228,6 @@ class GoogleTransitAccessibilityParserTest {
         assertFalse(gate.accept(briefing))
     }
 
-    /** 2026-11-13 phone: M7412 → walk → 3412; briefing must not jump to the transfer. */
-    @Test
-    fun `trip start keeps letter bus as first board not the transfer`() {
-        val now = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.HOUR_OF_DAY, 15)
-            set(java.util.Calendar.MINUTE, 37)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val briefing = GoogleTransitAccessibilityParser.tripStartBriefing(
-            packageName = GoogleMapsTransit.PACKAGE,
-            root = GoogleTransitAccessibilityParser.Node(
-                children = listOf(
-                    GoogleTransitAccessibilityParser.Node(
-                        contentDesc = "도보 6분후 버스, \u200bM7412후 도보 4분후 버스, \u200b3412",
-                    ),
-                    GoogleTransitAccessibilityParser.Node(text = "도보 약 6분"),
-                    GoogleTransitAccessibilityParser.Node(
-                        text = "\u200b\u200bM7412\u200b",
-                        contentDesc = "\u200bM7412",
-                    ),
-                    GoogleTransitAccessibilityParser.Node(
-                        text = "강남역서초현대타워앞",
-                    ),
-                    GoogleTransitAccessibilityParser.Node(text = "실시간"),
-                    GoogleTransitAccessibilityParser.Node(
-                        text = "오후\n3:42",
-                        contentDesc = "오후 3:42에 출발",
-                    ),
-                    GoogleTransitAccessibilityParser.Node(
-                        contentDesc = "이 이동의 경로 한눈에 보기 시작",
-                    ),
-                ),
-            ),
-            timestampMillis = now,
-        )
-        assertEquals("M7412", briefing!!.busInfo!!.arrivals[0].line)
-        assertEquals("5분", briefing.busInfo!!.arrivals[0].eta)
-        assertEquals(6, briefing.distanceMeters)
-        assertEquals(
-            "M7412번, M7412번 버스가 5분 후 도착합니다. 정류장까지는 걸어서 약 6분입니다.",
-            NavigationEventSpeech.line(briefing),
-        )
-    }
-
     @Test
     fun `trip start with seven minutes is not blocked by stage rules`() {
         val withMinutes = GoogleTransitAccessibilityParser.tripStartBriefing(

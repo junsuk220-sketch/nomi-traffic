@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import nomi.android.traffic.api.nextsubway.NextSubwayFact
 
 class RouteLegsTest {
 
@@ -26,7 +25,7 @@ class RouteLegsTest {
         RouteLegs.observe(liveStart("라페스타.먹자골목 승차", "1시간 27분"), live = true, nowMs = 3_000L)
 
         assertEquals(
-            "81번 라페스타.먹자골목 · 서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
+            "서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
             RouteLegs.cardNote(),
         )
     }
@@ -63,7 +62,7 @@ class RouteLegsTest {
         )
 
         assertEquals(
-            "1500번 일산동부경찰서(중) · 9호선 급행 당산역 · 3100번 신논현역.(구)교보타워사거리",
+            "9호선 급행 당산역 · 3100번 신논현역.(구)교보타워사거리",
             RouteLegs.cardNote(),
         )
     }
@@ -87,13 +86,13 @@ class RouteLegsTest {
         )
 
         assertEquals(
-            "81번 라페스타.먹자골목 · 서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
+            "서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
             RouteLegs.cardNote(),
         )
     }
 
     @Test
-    fun `subway start route lists every boarding`() {
+    fun `subway start route lists the transfers only`() {
         RouteLegs.observe(card673(), live = false, nowMs = 1_000L)
         RouteLegs.observe(
             liveStart("3호선 정발산역 승차", "1시간 18분") + listOf("길안내를 시작합니다."),
@@ -101,68 +100,7 @@ class RouteLegsTest {
             nowMs = 2_000L,
         )
 
-        assertEquals("3호선 정발산역 · 서해 대곡역 · 1호선 소사역 · 673번 송내역A", RouteLegs.cardNote())
-    }
-
-    /** 2026-11-07 14:48. The start detail printed no `안내 중`, so live was false. */
-    @Test
-    fun `start detail without the live marker still picks the route`() {
-        RouteLegs.observe(
-            listOf(
-                "1시간 24분", "경로 고정",
-                "도보 2분 이동, 81 버스 2분 이동, 도보 3분 이동, 3호선 지하철 52분 이동, 도보 2분 이동, 6호선 지하철 7분 이동, 도보 5분 이동",
-                "2분", "2분", "52분", "7분", "5분", "일반", "라페스타.먹자골목", "81", "99", "81",
-                "곧 도착", "1정류장", "여유", "81", "20분", "18정류장", "여유", "도착정보", "도착정보 버튼",
-                "3호선", "정발산역", "6호선", "약수역", "하차", "보문역", "바로 안내시작",
-                "1시간 22분", "경로 고정",
-                "도보 11분 이동, 3호선 지하철 45분 이동, 도보 2분 이동, 1호선 지하철 7분 이동, 도보 3분 이동, 우이신설선 지하철 1분 이동, 도보 5분 이동",
-                "3호선", "정발산역", "1호선", "종로3가역", "우이신설", "신설동역", "하차", "보문역", "바로 안내시작",
-            ),
-            live = false,
-            nowMs = 1_000L,
-        )
-        RouteLegs.observe(
-            listOf(
-                "라페스타.먹자골목 승차", "58117", "81", "곧 도착", "1정류장", "여유", "81", "20분",
-                "18정류장", "여유", "99", "도착 예정 정보 없음", "과거 시간표", "버스 도착정보 더보기",
-                "3개 정류장 이동", "2분", "롯데백화점 하차", "1시간 24분", "오후 4:13 도착",
-                "길안내를 시작합니다.", "저장 장소", "내 위치",
-            ),
-            live = false,
-            nowMs = 2_000L,
-        )
-
-        assertEquals(
-            "81번 라페스타.먹자골목 · 3호선 정발산역 · 6호선 약수역",
-            RouteLegs.cardNote(),
-        )
-    }
-
-    @Test
-    fun `route preview with a start button is not mistaken for a started guidance`() {
-        RouteLegs.observe(listOf("길안내를 시작합니다."), live = false, nowMs = 1_000L)
-        RouteLegs.observe(
-            listOf("라페스타.먹자골목 승차", "1시간 24분", "오후 4:13 도착", "안내시작"),
-            live = false,
-            nowMs = 2_000L,
-        )
-
-        assertNull(RouteLegs.cardNote())
-    }
-
-    @Test
-    fun `late explicit transfer appends the missing subway to the first leg`() {
-        RouteLegs.observe(listOf("길안내를 시작합니다."), live = false, nowMs = 1_000L)
-        RouteLegs.observe(
-            listOf("3호선 정발산역 승차", "안내 중"),
-            live = true,
-            nowMs = 2_000L,
-        )
-
-        assertEquals(
-            "3호선 정발산역 · 6호선 약수역",
-            RouteLegs.noteExplicitSubway(NextSubwayFact("6호선", "약수역")),
-        )
+        assertEquals("서해 대곡역 · 1호선 소사역 · 673번 송내역A", RouteLegs.cardNote())
     }
 
     @Test
@@ -180,7 +118,7 @@ class RouteLegsTest {
             nowMs = 4_000L,
         )
 
-        assertEquals("3호선 정발산역 · 서해 대곡역 · 1호선 소사역 · 673번 송내역A", RouteLegs.cardNote())
+        assertEquals("서해 대곡역 · 1호선 소사역 · 673번 송내역A", RouteLegs.cardNote())
     }
 
     @Test
@@ -194,7 +132,7 @@ class RouteLegsTest {
         RouteLegs.observe(liveStart("라페스타.먹자골목 승차", "1시간 27분"), live = true, nowMs = 3_000L)
 
         assertEquals(
-            "81번 라페스타.먹자골목 · 서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
+            "서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구",
             RouteLegs.cardNote(),
         )
     }
@@ -212,7 +150,7 @@ class RouteLegsTest {
         )
 
         assertEquals(
-            "3호선 정발산역 · 경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
+            "경의중앙 대곡역 · 서해 능곡역 · 8번 부천종합운동장역5번출구.부천FC",
             RouteLegs.cardNote(),
         )
     }
@@ -231,7 +169,7 @@ class RouteLegsTest {
         )
 
         assertEquals(
-            "3호선 정발산역 · 서해 대곡역 · 1호선 소사역 · 4번 제물포역",
+            "서해 대곡역 · 1호선 소사역 · 4번 제물포역",
             RouteLegs.cardNote(),
         )
     }
@@ -258,7 +196,7 @@ class RouteLegsTest {
             nowMs = 3_000L,
         )
 
-        assertEquals("5000번 · 인천1 계산역 · 인천2 인천시청역", RouteLegs.cardNote())
+        assertEquals("인천1 계산역 · 인천2 인천시청역", RouteLegs.cardNote())
     }
 
     @Test
@@ -299,10 +237,7 @@ class RouteLegsTest {
             nowMs = 2_000L,
         )
 
-        assertEquals(
-            "941번 킨텍스역1번출구.현대모터스튜디오고양 · 3호선 대화역",
-            RouteLegs.cardNote(),
-        )
+        assertEquals("3호선 대화역", RouteLegs.cardNote())
     }
 
     @Test

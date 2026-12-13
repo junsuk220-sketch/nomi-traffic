@@ -39,22 +39,12 @@ object SpeechMouth {
     private fun factsOf(text: String): Set<Fact> {
         val out = LinkedHashSet<Fact>()
         if (WALK.containsMatchIn(text)) out.add(Fact(Kind.WALK, "walk"))
-        val buses = BUS.findAll(text).map { it.groupValues[1] }.toList()
-        if (buses.isNotEmpty()) {
-            // Primary bus keeps the ladder rung (10/5/2/곧) so each stage is a
-            // different fact. Field 2026-11-14: brief "81…2분" then "81…곧" was
-            // swallowed because bus facts were line-only. Following buses stay
-            // line-only so "다음은 99번" does not erase the primary rung.
-            val rung = arrivalRung(text)
-            val primary = buses.first()
-            out.add(Fact(Kind.BUS, if (rung == null) primary else "$primary|$rung"))
-            buses.drop(1).forEach { out.add(Fact(Kind.BUS, it)) }
-        }
+        BUS.findAll(text).forEach { out.add(Fact(Kind.BUS, it.groupValues[1])) }
         // Train only when the line names no bus: a bus stop called "…선" is not a train.
         if (out.none { it.kind == Kind.BUS }) {
             TRAIN.find(text)?.let {
                 val line = it.groupValues[1]
-                val rung = arrivalRung(text)
+                val rung = trainRung(text)
                 out.add(Fact(Kind.TRAIN, if (rung == null) line else "$line|$rung"))
             }
         }
@@ -62,20 +52,10 @@ object SpeechMouth {
     }
 
     /**
-     * Force a line through when a stage cue must reach TTS even if [admit] would
-     * swallow it. Updates the spoken window so the next identical rung still gates.
+     * The first minute in the line is this train. 3~5 share "5", 6~10 share "10",
+     * so the next rung is not the same fact. A later "다음 열차" minute is ignored.
      */
-    fun forceAdmit(line: String, nowMillis: Long): Spoken {
-        val text = line.trim()
-        val facts = factsOf(text)
-        return Spoken(facts.ifEmpty { setOf(Fact(Kind.OTHER, text)) }, nowMillis)
-    }
-
-    /**
-     * The first minute / 곧 before "다음" is this vehicle. 3~5 share "5", 6~10
-     * share "10", so the next ladder rung is not the same fact.
-     */
-    private fun arrivalRung(text: String): String? {
+    private fun trainRung(text: String): String? {
         val head = text.substringBefore("다음")
         if (SOON.containsMatchIn(head)) return "곧"
         val minutes = TRAIN_MINUTE.find(head)?.groupValues?.get(1)?.toIntOrNull() ?: return null

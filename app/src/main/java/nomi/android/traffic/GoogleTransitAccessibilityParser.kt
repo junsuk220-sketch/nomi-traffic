@@ -19,11 +19,9 @@ object GoogleTransitAccessibilityParser {
     )
 
     private val formatChars = Regex("""[\u200b\u200c\u200d\ufeff]""")
-    /** 81 / 1100 / M7412 / 88B — not a subway "N호선". */
-    private const val BUS_LINE = """[A-Za-z]?\d{2,4}[A-Za-z]?"""
-    private val busLinePattern = Regex("""버스[,:\s]+($BUS_LINE)""")
-    private val singleBusLinePattern = Regex("""^버스[,:\s]+($BUS_LINE)(?:\s*\([^)]*\))?$""")
-    private val bareBusLinePattern = Regex("""^($BUS_LINE)(?:\s*\([^)]*\))?$""")
+    private val busLinePattern = Regex("""버스[,:\s]+(\d+)""")
+    private val singleBusLinePattern = Regex("""^버스[,:\s]+(\d+)(?:\s*\([^)]*\))?$""")
+    private val bareBusLinePattern = Regex("""^(\d{2,4})(?:\s*\([^)]*\))?$""")
     private val etaPattern = Regex("""(\d+)\s*분\s*\(\s*실시간\s*\)\s*후""")
     private val etaSoonPattern = Regex("""(?:지금|곧)\s*\(\s*실시간\s*\)|^지금(\s*출발)?$|^곧$""")
     private val clockPattern = Regex("""(?:오전|오후)\s*(\d{1,2}):(\d{2})""")
@@ -31,14 +29,14 @@ object GoogleTransitAccessibilityParser {
     private val walkBeforeBusPattern = Regex("""도보\s*(\d+)\s*분후\s*버스""")
     private val walkBeforeSubwayPattern = Regex("""도보\s*(\d+)\s*분후\s*지하철""")
     private val firstVehiclePattern = Regex("""도보\s*\d+\s*분후\s*(버스|지하철|기차|열차)""")
-    private val firstBusItineraryPattern = Regex("""도보\s*(\d+)\s*분후\s*버스[,:\s]+($BUS_LINE)""")
+    private val firstBusItineraryPattern = Regex("""도보\s*(\d+)\s*분후\s*버스[,:\s]+(\d+)""")
     private val firstSubwayItineraryPattern =
         Regex("""도보\s*(\d+)\s*분후\s*지하철[,:\s]+(.+?)(?:후|$)""")
     private val subwayLineLabelPattern = Regex("""^지하철[,:\s]+(.+)$""")
     private val subwayLineBarePattern = Regex("""^(\d+호선|[가-힣A-Za-z0-9]+선|GTX-[A-Za-z])$""")
     private val boardDirectionPattern = Regex("""^.+방면$""")
     private val etaSoonLoosePattern = Regex("""^지금(\s|$)|지금\s*출발|곧\s*출발""")
-    private val busRideHudPattern = Regex("""$BUS_LINE,\s*.+까지 이동""")
+    private val busRideHudPattern = Regex("""\d{2,4},\s*.+까지 이동""")
     private val subwayRideHudPattern =
         Regex("""(?:\d+호선|[가-힣A-Za-z0-9]+선|GTX-[A-Za-z]),\s*.+까지 이동""")
     private val passagePattern = Regex("""(\d+)\s*통해\s*(들어가기|나가기)""")
@@ -47,7 +45,7 @@ object GoogleTransitAccessibilityParser {
     private val glanceStartPattern = Regex("""한눈에 보기 시작""")
     private val destinationLabelPattern = Regex("""^목적지,\s*(.+)$""")
     private val hudStopPattern = Regex("""([^,]+),\s*(.+?)까지 이동""")
-    private val busLineId = Regex("""^$BUS_LINE$""")
+    private val busLineId = Regex("""^\d+$""")
     private val walkAboutMinutesPattern = Regex("""도보\s*약\s*(\d+)\s*분""")
 
     sealed class TripStartDecision {

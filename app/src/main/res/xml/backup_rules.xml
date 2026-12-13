@@ -11,6 +11,7 @@
     <exclude domain="file" path="nomi-transfer.log" />
     <exclude domain="file" path="nomi-fastcar.log" />
     <exclude domain="file" path="nomi-nexttrain.log" />
+    <exclude domain="file" path="nomi-direction.log" />
     <exclude domain="file" path="nomi-bustransfer.log" />
     <exclude domain="file" path="nomi-tripstart.log" />
     <exclude domain="file" path="nomi-nextbus.log" />

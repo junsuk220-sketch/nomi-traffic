@@ -1,5 +1,6 @@
 package nomi.android.traffic
 
+import nomi.android.traffic.api.bangmyeon.NaverDirectionConfirmDebug
 import nomi.android.traffic.api.bustransfer.BusTransferDebug
 import nomi.android.traffic.api.fastcar.FastCarDebug
 import nomi.android.traffic.api.google.read.GoogleCellLog
@@ -73,6 +74,8 @@ class FieldLogsTest {
         FastCarDebug.emit("probe")
         NextTrainDebug.attach(dir)
         NextTrainDebug.emit("probe")
+        NaverDirectionConfirmDebug.attach(dir)
+        NaverDirectionConfirmDebug.emit("probe")
         BusTransferDebug.attach(dir)
         BusTransferDebug.emit("probe")
         NaverTripStartDebug.attach(dir)
@@ -91,6 +94,7 @@ class FieldLogsTest {
             "nomi-transfer.log",
             "nomi-fastcar.log",
             "nomi-nexttrain.log",
+            "nomi-direction.log",
             "nomi-bustransfer.log",
             "nomi-tripstart.log",
             "nomi-nextbus.log",

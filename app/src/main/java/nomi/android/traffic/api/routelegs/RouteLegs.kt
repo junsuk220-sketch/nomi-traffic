@@ -80,43 +80,13 @@ object RouteLegs {
             awaitingStart = false
             RouteLegsDebug.emit("start window over")
         }
-        // The live detail does not always print `안내 중` right after the start
-        // (2026-11-07 14:48). Its board + arrival clock is the same evidence.
-        if (awaitingStart && (live || startDetail(cleaned)) && matchStart(cleaned)) freshChoice = true
+        if (awaitingStart && live && matchStart(cleaned)) freshChoice = true
         if (live && (chosen == null || chosen?.summary == LIVE_DETAIL)) absorbLive(cleaned)
     }
 
-    /** Every known boarding from the first leg; null when unsure. */
+    /** `서해 백마역 · 7호선 부천종합운동장역 · 661번 춘의역6번출구`; null when unsure. */
     @Synchronized
     fun cardNote(): String? = chosen?.let { noteOf(it) }
-
-    /**
-     * Adds a subway board named explicitly by a live alight-transfer cue.
-     * This is a narrow fallback for a route that could not be selected at
-     * start; an already known board is left untouched.
-     */
-    @Synchronized
-    fun noteExplicitSubway(fact: nomi.android.traffic.api.nextsubway.NextSubwayFact?): String? {
-        val station = fact?.station?.trim().orEmpty()
-        val line = fact?.line?.trim().orEmpty()
-        if (station.isEmpty() || line.isEmpty()) return cardNote()
-        val label = if (fact?.service.isNullOrBlank()) line else "$line ${fact?.service}"
-        val leg = RouteLeg(bus = false, label = label, stop = station)
-        val current = chosen
-        if (current != null) {
-            if (current.legs.none { !it.bus && it.label == leg.label && it.stop == leg.stop }) {
-                chosen = current.copy(legs = current.legs + leg)
-            }
-        } else {
-            chosen = RouteOption(
-                total = "",
-                summary = LIVE_DETAIL,
-                legs = listOf(leg),
-                running = true,
-            )
-        }
-        return chosen?.let { noteOf(it) }
-    }
 
     /** True until a destination claims this pick. A later destination must not reuse an older, already claimed pick. */
     @Synchronized
@@ -211,13 +181,15 @@ object RouteLegs {
     private fun noteOf(option: RouteOption): String? {
         val legs = option.legs
         if (legs.isEmpty()) return null
-        return legs.joinToString(" · ") { it.cardText }
-    }
-
-    /** A started guidance detail: first board and arrival clock, no route-list or preview buttons. */
-    private fun startDetail(blobs: List<String>): Boolean {
-        if (blobs.any { it == START_BUTTON || it == DETAIL_START_BUTTON }) return false
-        return blobs.any { arrivalClock.matches(it) } && blobs.any { boardSuffix.containsMatchIn(it) }
+        // A live detail that starts on a subway never showed the first bus.
+        val body = if (option.summary == LIVE_DETAIL && legs.first().bus.not()) {
+            legs
+        } else {
+            if (legs.size < 2) return null
+            legs.drop(1)
+        }
+        if (body.isEmpty()) return null
+        return body.joinToString(" · ") { it.cardText }
     }
 
     private fun matchStart(blobs: List<String>): Boolean {
@@ -280,8 +252,6 @@ object RouteLegs {
     /** Naver prints the 5-digit stop number next to the board (`승차 / 42454 / 308`). */
     private val stopId = Regex("""\d{5}""")
     private const val LIVE_DETAIL = "live-detail"
-    private const val START_BUTTON = "바로 안내시작"
-    private const val DETAIL_START_BUTTON = "안내시작"
     private val arrivalClock = Regex("""(?:오전|오후)\s*\d{1,2}:\d{2}\s*도착""")
     private val duration = Regex("""(?:\d+시간\s*)?\d+분""")
     private const val MAX_OPTIONS = 40

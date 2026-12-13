@@ -18,11 +18,10 @@ import nomi.android.traffic.api.transfer.TransferShadowDebug
 import nomi.android.traffic.api.eta.EtaShadow
 import nomi.android.traffic.api.fastcar.FastCarDebug
 import nomi.android.traffic.api.nexttrain.NextTrainDebug
+import nomi.android.traffic.api.bangmyeon.NaverDirectionConfirmShadow
 import nomi.android.traffic.api.fastcar.FastCarShadow
 import nomi.android.traffic.api.google.GoogleFeed
 import nomi.android.traffic.api.google.read.GoogleStepReader
-import nomi.android.traffic.api.nextsubway.NextSubway
-import nomi.android.traffic.api.routelegs.RouteLegs
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
 import nomi.traffic.MapAppNotifyAccess
 import nomi.android.traffic.api.nextbus.NextBusNoInfoDebug
@@ -109,6 +108,17 @@ class NaverNavigationNotificationListenerService : NotificationListenerService()
         }
         try {
             SetupNudgeShadow.onNaverGuidance(this)
+        } catch (_: Throwable) {
+        }
+        try {
+            val extras = sbn.notification.extras
+            NaverDirectionConfirmShadow.onNotification(
+                listOfNotNull(
+                    postedTitle,
+                    extraText(extras, Notification.EXTRA_TEXT),
+                    extraText(extras, Notification.EXTRA_BIG_TEXT),
+                ),
+            )
         } catch (_: Throwable) {
         }
         if (channel == NaverMapNotification.CHANNEL_WALK) {
@@ -227,20 +237,12 @@ class NaverNavigationNotificationListenerService : NotificationListenerService()
             )
         } catch (_: Throwable) {
         }
-        val transferCues = listOfNotNull(title, text, bigText)
         try {
-            TransferShadow.tick(transferCues, transferReading)
-            if (transferCues.any { it.contains("하차 후 환승") }) {
-                val note = RouteLegs.noteExplicitSubway(NextSubway.snapshot())
-                RouteCardAccess.naverIntake(this).noteTransfer(
-                    note,
-                    System.currentTimeMillis(),
-                )
-            }
+            TransferShadow.tick(listOfNotNull(title, text, bigText), transferReading)
         } catch (_: Throwable) {
         }
         try {
-            BusTransferShadow.tick(transferCues, transferReading)
+            BusTransferShadow.tick(listOfNotNull(title, text, bigText), transferReading)
         } catch (_: Throwable) {
         }
         try {

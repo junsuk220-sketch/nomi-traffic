@@ -17,8 +17,6 @@ object GoogleCountdown {
     private var key: String? = null
     private var line = ""
     private var departAt = 0L
-    /** Departure clock that opened the current ladder generation. */
-    private var ladderDepartAt = 0L
     private val passed = HashSet<Int>()
 
     val active: Boolean
@@ -36,12 +34,10 @@ object GoogleCountdown {
                     line = step.line
                     passed.clear()
                     departAt = at
-                    ladderDepartAt = at
                     minutesLeft(nowMillis)?.let { left -> rungs.filter { it >= left }.forEach { passed.add(it) } }
                     return null
                 }
                 departAt = at
-                reopenAfterDelay(nowMillis)?.let { return it }
                 return onTick(nowMillis)
             }
             is GoogleStep.Board, is GoogleStep.Ride, is GoogleStep.Alight -> {
@@ -81,23 +77,7 @@ object GoogleCountdown {
         key = null
         line = ""
         departAt = 0L
-        ladderDepartAt = 0L
         passed.clear()
-    }
-
-    /**
-     * Google can move "오후 H:MM 출발" later after 곧 was already spoken.
-     * A material delay is a new wait ladder, but only from the rung the new
-     * clock actually reaches (field: 1:35 → 1:45).
-     */
-    private fun reopenAfterDelay(nowMillis: Long): String? {
-        if (departAt - ladderDepartAt < REOPEN_DELAY_MS) return null
-        val left = minutesLeft(nowMillis) ?: return null
-        val reopened = rungs.lastOrNull { left <= it } ?: return null
-        if (reopened < 2) return null
-        rungs.filter { it <= reopened }.forEach(passed::remove)
-        ladderDepartAt = departAt
-        return onTick(nowMillis)
     }
 
     /** `3호선이` / `경의중앙선이`. Same particle as the Naver wait sentence. */
@@ -125,7 +105,4 @@ object GoogleCountdown {
     }
 
     internal fun resetForTest() = reset()
-
-    /** Ignore one-minute display drift; reopen only for a real delay. */
-    private const val REOPEN_DELAY_MS = 3 * 60_000L
 }

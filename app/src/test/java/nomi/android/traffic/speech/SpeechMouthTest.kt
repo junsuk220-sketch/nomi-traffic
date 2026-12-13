@@ -1,7 +1,6 @@
 package nomi.android.traffic.speech
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -26,65 +25,9 @@ class SpeechMouthTest {
     }
 
     @Test
-    fun `same bus same rung close together is swallowed`() {
+    fun `same bus line close together is swallowed`() {
         val (_, spoken) = SpeechMouth.admit("95번, 95번 버스가 4분 후 도착합니다.", 0L, null)!!
-        assertNull(SpeechMouth.admit("95번 버스가 3분 후 도착해요.", 10_000L, spoken))
-    }
-
-    @Test
-    fun `bus ladder rungs each speak 10 then 5 then 2 then soon`() {
-        var last: SpeechMouth.Spoken? = null
-        val ten = SpeechMouth.admit(
-            "81번, 81번 버스가 9분 후 도착해요. 다음은 99번, 15분 후 도착합니다.",
-            0L,
-            last,
-        )
-        assertNotNull(ten)
-        last = ten!!.second
-
-        val five = SpeechMouth.admit(
-            "81번, 81번 버스가 5분 후 도착해요. 다음은 99번, 12분 후 도착합니다.",
-            5_000L,
-            last,
-        )
-        assertEquals("81번, 81번 버스가 5분 후 도착해요. 다음은 99번, 12분 후 도착합니다.", five!!.first)
-        last = five.second
-
-        val two = SpeechMouth.admit(
-            "81번, 81번 버스가 2분 후 도착해요. 다음은 99번, 10분 후 도착합니다.",
-            10_000L,
-            last,
-        )
-        assertEquals("81번, 81번 버스가 2분 후 도착해요. 다음은 99번, 10분 후 도착합니다.", two!!.first)
-        last = two.second
-
-        val soon = SpeechMouth.admit(
-            "81번, 81번 버스, 곧 도착합니다. 다음은 99번, 8분 후 도착합니다.",
-            15_000L,
-            last,
-        )
-        assertEquals(
-            "81번, 81번 버스, 곧 도착합니다. 다음은 99번, 8분 후 도착합니다.",
-            soon!!.first,
-        )
-    }
-
-    @Test
-    fun `brief at 2 minutes then soon still speaks — field 2026-11-14`() {
-        val (_, spoken) = SpeechMouth.admit(
-            "81번, 81번 버스가 2분 후 도착합니다. 다음은 99번, 8분 후 도착합니다.",
-            0L,
-            null,
-        )!!
-        val soon = SpeechMouth.admit(
-            "81번, 81번 버스, 곧 도착합니다. 다음은 99번, 8분 후 도착합니다.",
-            12_000L,
-            spoken,
-        )
-        assertEquals(
-            "81번, 81번 버스, 곧 도착합니다. 다음은 99번, 8분 후 도착합니다.",
-            soon!!.first,
-        )
+        assertNull(SpeechMouth.admit("95번 버스 2분 후 도착합니다.", 10_000L, spoken))
     }
 
     @Test
@@ -95,16 +38,16 @@ class SpeechMouthTest {
     }
 
     @Test
-    fun `hyphenated bus keeps full subject with rung`() {
+    fun `hyphenated bus keeps full subject not the trailing digit`() {
         val (_, spoken) = SpeechMouth.admit(
             "70-3번, 70-3번 버스, 곧 도착합니다.",
             0L,
             null,
         )!!
         assertEquals(SpeechMouth.Kind.BUS, spoken.fact.kind)
-        assertEquals("70-3|곧", spoken.fact.subject)
+        assertEquals("70-3", spoken.fact.subject)
         assertNull(
-            SpeechMouth.admit("70-3번, 70-3번 버스, 곧 도착합니다.", 5_000L, spoken),
+            SpeechMouth.admit("70-3번, 70-3번 버스가 6분 후 도착해요.", 5_000L, spoken),
         )
     }
 
@@ -170,12 +113,5 @@ class SpeechMouthTest {
     @Test
     fun `blank line never speaks`() {
         assertNull(SpeechMouth.admit("   ", 0L, null))
-    }
-
-    @Test
-    fun `forceAdmit always yields a spoken window`() {
-        val spoken = SpeechMouth.forceAdmit("81번, 81번 버스, 곧 도착합니다.", 1_000L)
-        assertEquals("81|곧", spoken.fact.subject)
-        assertEquals(1_000L, spoken.atMillis)
     }
 }

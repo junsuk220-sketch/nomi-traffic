@@ -81,6 +81,18 @@ object NavigationEventVoice {
         speakNotice(context, line)
     }
 
+    /**
+     * NaverDirectionConfirm host only. One sentence after Naver's
+     * "방면정보를 확인하세요" — no trip-start, ladder, or transfer state.
+     */
+    fun playDirectionConfirm(text: String) {
+        val context = appContext ?: return
+        try {
+            speaker(context).speakAside(text)
+        } catch (_: Exception) {
+        }
+    }
+
     /** BusTransfer host only. One sentence, no trip-start or bus wait state. */
     fun playBusTransfer(text: String) {
         val context = appContext ?: return

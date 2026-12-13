@@ -174,6 +174,15 @@ internal object NaverTripStartSession {
     }
 
     /**
+     * Start briefing is muted: close the trip-start slot but do not hold 10·5·2·곧.
+     * Field 2026-11-24: muted + [markSpoken] hold + bus cooldown → total silence.
+     */
+    fun markSpokenWithoutBusHold() {
+        state = State.SPOKEN
+        holdBusUntilMs = 0L
+    }
+
+    /**
      * Bus/subway wait must not speak until the briefing is out.
      * Does not touch [nomi.android.traffic.buswait.BusWaitCore] stages.
      */

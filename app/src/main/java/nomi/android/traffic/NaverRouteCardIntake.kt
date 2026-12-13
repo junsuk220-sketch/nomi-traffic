@@ -11,7 +11,7 @@ import nomi.product.nav.RouteCardRepository
  * Records a Naver transit card after live guidance (`안내 중`) with a destination,
  * or a 302 start notification once a destination is known.
  * Search/preview without those signals does not record.
- * [transferNote] on the card lists every boarding from the first, bus and
+ * [transferNote] on the card lists every boarding after the first, bus and
  * subway, from [RouteLegs] (pre-release check without a computer).
  * Naver's `길안내를 시작합니다 | {place}까지 이동` names the destination of that
  * guidance until it ends; a ride's stop list (`아라역3번출구 / 까지 이동`) does not.
