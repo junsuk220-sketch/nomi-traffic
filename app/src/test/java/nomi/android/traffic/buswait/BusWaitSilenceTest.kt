@@ -109,14 +109,22 @@ class BusWaitSilenceTest {
     }
 
     @Test
-    fun `after cooldown consumed the stage the next same stage is already spoken`() {
+    fun `cooldown does not consume — 5 speaks after the gap`() {
         val core = BusWaitCore()
         core.seed("81")
         core.noteSpoken(1_000L)
-        assertNull(core.observe(listOf(bus("81", "6분")), 13_000L)!!.speakStage)
-        val again = core.observe(listOf(bus("81", "5분")), 60_000L)!!
-        assertNull(again.speakStage)
-        assertEquals(BusWaitSilence.STAGE_COOLDOWN, again.silence)
+        val held = core.observe(listOf(bus("81", "6분")), 13_000L)!!
+        assertNull(held.speakStage)
+        assertEquals(BusWaitSilence.STAGE_COOLDOWN, held.silence)
+        // 6분 is still the 10-band; after the gap it must speak, not stay closed.
+        assertEquals(10, core.observe(listOf(bus("81", "6분")), 1_000L + BusWaitCore.STAGE_COOLDOWN_MS)!!.speakStage)
+        assertEquals(
+            5,
+            core.observe(
+                listOf(bus("81", "4분")),
+                1_000L + 2 * BusWaitCore.STAGE_COOLDOWN_MS,
+            )!!.speakStage,
+        )
     }
 
     private fun bus(

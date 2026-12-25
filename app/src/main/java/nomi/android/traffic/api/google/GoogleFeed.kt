@@ -4,10 +4,15 @@ import nomi.android.traffic.api.google.alight.GoogleAlightShadow
 import nomi.android.traffic.api.google.board.GoogleBoardShadow
 import nomi.android.traffic.api.google.brief.GoogleStartBriefShadow
 import nomi.android.traffic.api.google.countdown.GoogleCountdownShadow
+import nomi.android.traffic.api.google.direction.GoogleDirectionShadow
+import nomi.android.traffic.api.google.next.GoogleNextShadow
+import nomi.android.traffic.api.google.passage.GooglePassageShadow
 import nomi.android.traffic.api.google.prepare.GooglePrepareShadow
 import nomi.android.traffic.api.google.read.GoogleCellLog
 import nomi.android.traffic.api.google.read.GoogleStepReader
 import nomi.android.traffic.api.google.ride.GoogleRideShadow
+import nomi.android.traffic.api.google.seat.GoogleSeatShadow
+import nomi.android.traffic.api.google.startack.GoogleStartAckShadow
 import nomi.android.traffic.api.google.transfer.GoogleTransferShadow
 import nomi.android.traffic.api.google.wait.GoogleWaitWatch
 import nomi.android.traffic.api.google.walk.GoogleWalkShadow
@@ -24,6 +29,7 @@ object GoogleFeed {
 
     fun attach(filesDir: File) {
         log.attach(filesDir)
+        try { GoogleStartAckShadow.attach(filesDir) } catch (_: Throwable) {}
         try { GoogleStartBriefShadow.attach(filesDir) } catch (_: Throwable) {}
         try { GoogleWalkShadow.attach(filesDir) } catch (_: Throwable) {}
         try { GoogleWaitWatch.attach(filesDir) } catch (_: Throwable) {}
@@ -33,6 +39,10 @@ object GoogleFeed {
         try { GoogleAlightShadow.attach(filesDir) } catch (_: Throwable) {}
         try { GoogleTransferShadow.attach(filesDir) } catch (_: Throwable) {}
         try { GoogleCountdownShadow.attach(filesDir) } catch (_: Throwable) {}
+        try { GoogleDirectionShadow.attach(filesDir) } catch (_: Throwable) {}
+        try { GooglePassageShadow.attach(filesDir) } catch (_: Throwable) {}
+        try { GoogleNextShadow.attach(filesDir) } catch (_: Throwable) {}
+        try { GoogleSeatShadow.attach(filesDir) } catch (_: Throwable) {}
     }
 
     fun onPosted(title: String?, text: String?, subText: String?) {
@@ -55,12 +65,14 @@ object GoogleFeed {
         try { GoogleAlightShadow.tick(step) } catch (_: Throwable) {}
         try { GoogleTransferShadow.tick(step) } catch (_: Throwable) {}
         try { GoogleCountdownShadow.tick(step) } catch (_: Throwable) {}
+        try { GoogleNextShadow.tick(step) } catch (_: Throwable) {}
     }
 
     /** Google's ongoing guidance notification went away: the trip is over. */
     fun onEnded() {
         lastRaw = null
         log.emit("trip_end")
+        try { GoogleStartAckShadow.end() } catch (_: Throwable) {}
         try { GoogleStartBriefShadow.end() } catch (_: Throwable) {}
         try { GoogleWalkShadow.end() } catch (_: Throwable) {}
         try { GoogleWaitWatch.end() } catch (_: Throwable) {}
@@ -70,5 +82,9 @@ object GoogleFeed {
         try { GoogleAlightShadow.end() } catch (_: Throwable) {}
         try { GoogleTransferShadow.end() } catch (_: Throwable) {}
         try { GoogleCountdownShadow.end() } catch (_: Throwable) {}
+        try { GoogleDirectionShadow.end() } catch (_: Throwable) {}
+        try { GooglePassageShadow.end() } catch (_: Throwable) {}
+        try { GoogleNextShadow.end() } catch (_: Throwable) {}
+        try { GoogleSeatShadow.end() } catch (_: Throwable) {}
     }
 }

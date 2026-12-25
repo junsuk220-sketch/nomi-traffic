@@ -1,5 +1,6 @@
 package nomi.android.traffic.api.fastcar
 
+import nomi.android.traffic.voice.VoiceLang
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,6 +11,7 @@ class FastCarTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         FastCar.resetForTest()
     }
 

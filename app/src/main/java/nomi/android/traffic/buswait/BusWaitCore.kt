@@ -73,6 +73,7 @@ class BusWaitCore {
     /**
      * Host just spoke (start briefing counts). 10/5/2 stay quiet for
      * [STAGE_COOLDOWN_MS] on the same vehicle; 곧 still speaks.
+     * Quiet rungs are not closed — after the gap, 9·8·4분 still own their band.
      */
     fun noteSpoken(nowMs: Long) {
         lastSpokenAtMs = nowMs
@@ -255,18 +256,22 @@ class BusWaitCore {
     )
 
     private fun gatedStage(eta: String, nowMs: Long, switched: Boolean): StageOut {
+        val stage = stageForEta(eta) ?: return StageOut(null, BusWaitSilence.NOT_A_STAGE)
+        if (stage in stages) {
+            return StageOut(null, silenceForRejectedStage(eta))
+        }
+        // Same vehicle: stay quiet during the gap, but do NOT close the rung.
+        // Closing here made 5·2 vanish after a 10 cue (field / commute 2026-11-13):
+        // 9분 spoke → 4분 inside 120s was eaten → next heard cue was 2분.
+        if (stage > 1 && !switched) {
+            val last = lastSpokenAtMs
+            if (last != null && nowMs - last < STAGE_COOLDOWN_MS) {
+                return StageOut(null, BusWaitSilence.STAGE_COOLDOWN)
+            }
+        }
         val accepted = acceptStage(eta) ?: return StageOut(null, silenceForRejectedStage(eta))
-        val (stage, skipped) = accepted
-        if (stage <= 1) {
-            lastSpokenAtMs = nowMs
-            return StageOut(stage, null, skipped)
-        }
-        val last = lastSpokenAtMs
-        if (!switched && last != null && nowMs - last < STAGE_COOLDOWN_MS) {
-            return StageOut(null, BusWaitSilence.STAGE_COOLDOWN, skipped)
-        }
         lastSpokenAtMs = nowMs
-        return StageOut(stage, null, skipped)
+        return StageOut(accepted.stage, null, accepted.skipped)
     }
 
     private fun silenceForRejectedStage(eta: String): BusWaitSilence {

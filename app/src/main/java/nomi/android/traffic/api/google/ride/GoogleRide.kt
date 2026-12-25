@@ -1,11 +1,13 @@
 package nomi.android.traffic.api.google.ride
 
+import nomi.android.traffic.api.google.read.GoogleLines
 import nomi.android.traffic.api.google.read.GoogleStep
 
 /**
  * Riding toward one stop. Says the count once when the ride shows, then
- * "다음 정류장 X에서 내리세요" once when Google's count reaches 1.
- * Counts and minutes are Google's own.
+ * get-off-next once when Google's count reaches 1, or when Google writes
+ * "다음 경유지" / "Next stop" while minutes remain. Counts and minutes are
+ * Google's own. "다음 경유지 · 0분" is this stop, not next.
  */
 object GoogleRide {
 
@@ -26,8 +28,6 @@ object GoogleRide {
             is GoogleStep.Alight -> {
                 target = step.stop; left = step.stopsLeft; unit = step.unit; minutes = step.minutes
             }
-            // Google flips Ride / Board / Wait on one trip; a flip is not a new leg.
-            // The target stop changes on a real next leg, and reset() ends the trip.
             else -> return null
         }
         if (stop != target) {
@@ -35,18 +35,18 @@ object GoogleRide {
             startSpoken = false
             prepSpoken = false
         }
-        left ?: return null
         val noun = unit ?: "정류장"
-        if (left <= 1) {
+        val nextStopCue = step is GoogleStep.Alight && step.here && (minutes == null || minutes > 0)
+        if (nextStopCue || (left != null && left <= 1)) {
             if (prepSpoken) return null
             prepSpoken = true
             startSpoken = true
-            return "다음 $noun ${target}에서 내리세요."
+            return GoogleLines.getOffNext(target, noun)
         }
+        left ?: return null
         if (startSpoken || step !is GoogleStep.Ride) return null
         startSpoken = true
-        val time = minutes?.let { ", ${it}분" }.orEmpty()
-        return "${target}까지 $noun ${left}개$time 남았습니다."
+        return GoogleLines.rideStart(target, noun, left, minutes)
     }
 
     @Synchronized

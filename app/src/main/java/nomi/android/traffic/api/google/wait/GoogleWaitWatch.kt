@@ -22,6 +22,7 @@ object GoogleWaitWatch {
             is GoogleStep.Wait -> "wait line=${step.line} stop=${step.stop} depart=${step.depart}"
             is GoogleStep.Board -> "board line=${step.line} stop=${step.stop} depart=${step.depart}"
             is GoogleStep.Walk -> "walk min=${step.minutes} depart=${step.depart}"
+            is GoogleStep.TransferWait -> "transfer line=${step.line} stop=${step.stop} depart=${step.depart}"
             else -> null
         } ?: return
         if (key == last) return

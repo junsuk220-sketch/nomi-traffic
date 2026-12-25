@@ -88,22 +88,35 @@ object BusTransfer {
             ?: return BusTransferOutcome(note = "wait kind=BUS rows=0")
         decide()
         val eta = row.eta.trim()
+        val en = nomi.android.traffic.voice.VoiceLang.english()
         val bus = row.line.trim().let { if (it.endsWith("번")) it else "${it}번" }
-        val walk = reading.walkMinutes?.let { " 정류장까지는 걸어서 약 ${it}분입니다." }.orEmpty()
+        val busEn = row.line.trim().removeSuffix("번")
+        val walk = reading.walkMinutes?.let { walk ->
+            if (en) " About ${nomi.android.traffic.voice.EnglishSpeech.minutes(walk)} on foot to the stop."
+            else " 정류장까지는 걸어서 약 ${walk}분입니다."
+        }.orEmpty()
         val where = "line=${row.line} eta=$eta walk=${reading.walkMinutes ?: "-"}"
         val minutes = leadingMinutes.find(eta)?.groupValues?.get(1)?.toIntOrNull()
         return when {
             minutes != null && minutes <= LADDER_TOP_MINUTES ->
                 BusTransferOutcome(note = "ladder $where")
             minutes != null -> BusTransferOutcome(
-                text = "다음 버스는 $bus, ${minutes}분 후 도착입니다.$walk",
+                text = if (en) {
+                    "The next bus is $busEn. It arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}.$walk"
+                } else {
+                    "다음 버스는 $bus, ${minutes}분 후 도착입니다.$walk"
+                },
                 note = "speak $where",
                 armedAtMs = armedAtMs,
             )
             eta.contains("곧") || eta == "도착" -> BusTransferOutcome(note = "soon $where")
             clock.matches(eta) -> BusTransferOutcome(note = "clock $where")
             eta.contains("대기") || eta.contains("정보") -> BusTransferOutcome(
-                text = "다음 버스는 $bus, 아직 도착 정보가 없습니다.$walk",
+                text = if (en) {
+                    "The next bus is $busEn. Arrival time is not available yet.$walk"
+                } else {
+                    "다음 버스는 $bus, 아직 도착 정보가 없습니다.$walk"
+                },
                 note = "speak_no_info $where",
                 armedAtMs = armedAtMs,
                 noInfo = true,

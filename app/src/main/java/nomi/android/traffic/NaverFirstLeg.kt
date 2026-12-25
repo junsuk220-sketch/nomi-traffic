@@ -81,6 +81,7 @@ internal object NaverFirstLeg {
     }
 
     private fun vehicleKey(raw: String?): String? {
+        nomi.android.traffic.voice.EnglishSpeech.routeKey(clean(raw))?.let { return it }
         val head = clean(raw).split(' ', ',').firstOrNull { it.isNotBlank() } ?: return null
         return head.removeSuffix("이").removeSuffix("번").ifBlank { null }
     }

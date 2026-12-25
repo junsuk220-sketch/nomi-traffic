@@ -70,6 +70,24 @@ class SpeechMouthTest {
     }
 
     @Test
+    fun `english subway rungs stay distinct carts`() {
+        val (_, spoken) = SpeechMouth.admit(
+            "The Line 3 train bound for Ogeum arrives in 10 minutes. The next train bound for Ogeum arrives in 18 minutes.",
+            0L,
+            null,
+        )!!
+        val five = SpeechMouth.admit(
+            "The Line 3 train bound for Ogeum arrives in 5 minutes. The next train bound for Ogeum arrives in 14 minutes.",
+            15_000L,
+            spoken,
+        )
+        assertEquals(
+            "The Line 3 train bound for Ogeum arrives in 5 minutes. The next train bound for Ogeum arrives in 14 minutes.",
+            five!!.first,
+        )
+    }
+
+    @Test
     fun `the same subway rung inside the window is swallowed`() {
         val (_, spoken) = SpeechMouth.admit(
             "3호선이 3분 후 출발합니다.",

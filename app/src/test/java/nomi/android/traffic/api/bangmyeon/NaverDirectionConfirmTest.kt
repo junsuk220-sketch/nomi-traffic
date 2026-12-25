@@ -1,22 +1,35 @@
 package nomi.android.traffic.api.bangmyeon
 
+import nomi.android.traffic.NaverNearBoardNotice
 import nomi.android.traffic.NavigationEventVoice
+import nomi.android.traffic.voice.VoiceLang
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class NaverDirectionConfirmTest {
+
+    @Before
+    fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
+        NaverNearBoardNotice.reset()
+        NaverDirectionConfirmShadow.reset()
+    }
 
     @After
     fun tearDown() {
         NaverDirectionConfirmShadow.reset()
         NaverDirectionConfirmShadow.say = NavigationEventVoice::playDirectionConfirm
+        NaverNearBoardNotice.reset()
+        VoiceLang.forceForTest(null)
     }
 
     @Test
-    fun `cue and station direction speak the place twice`() {
+    fun `legacy cue and station direction speak boarding wording`() {
         val text = NaverDirectionConfirm.sentence(
             listOf(
                 "지하철을 탈 때 방면정보를 확인하세요",
@@ -24,23 +37,92 @@ class NaverDirectionConfirmTest {
                 "다음 정류장",
             ),
         )
-        assertEquals("백석, 백석 방면입니다.", text)
+        assertEquals("백석역, 백석역 방면으로 타시면 됩니다.", text)
     }
 
     @Test
-    fun `cue with spaces still counts`() {
-        assertTrue(NaverDirectionConfirm.hasCue(listOf("방면 정보를 확인하세요")))
-        assertTrue(NaverDirectionConfirm.hasCue(listOf("방면정보 확인하세요")))
+    fun `cue split across blobs still counts`() {
+        assertTrue(
+            NaverDirectionConfirm.hasCue(listOf("방면정보를", "확인하세요", "마두역 방면")),
+        )
     }
 
     @Test
-    fun `no Naver cue says nothing`() {
-        assertNull(NaverDirectionConfirm.sentence(listOf("백석역 방면", "다음 정류장")))
+    fun `walk-to-station board preview stays quiet`() {
+        assertNull(
+            NaverDirectionConfirm.sentence(
+                listOf(
+                    "정발산역 3호선까지 걷기",
+                    "3호선 정발산역 승차",
+                    "마두역 방면",
+                    "안내 중",
+                ),
+            ),
+        )
+        assertFalse(
+            NaverDirectionConfirm.atBoarding(
+                listOf("정발산역 3호선까지 걷기", "3호선 정발산역 승차", "마두역 방면"),
+            ),
+        )
     }
 
     @Test
-    fun `cue without a direction says nothing`() {
-        assertNull(NaverDirectionConfirm.sentence(listOf("방면정보를 확인하세요", "3호선")))
+    fun `승차역 부근 with board speaks boarding direction`() {
+        val text = NaverDirectionConfirm.sentence(
+            listOf(
+                "승차역 부근에 도착했습니다",
+                "3호선 정발산역 승차",
+                "마두역 방면",
+                "빠른 하차: 2-4",
+            ),
+        )
+        assertEquals("마두역, 마두역 방면으로 타시면 됩니다.", text)
+    }
+
+    @Test
+    fun `near-board latch unlocks screen board without 열차 in title`() {
+        assertTrue(NaverNearBoardNotice.note("승차역 부근에 도착했습니다."))
+        val text = NaverDirectionConfirm.sentence(
+            listOf("3호선 정발산역 승차", "마두역 방면", "실시간"),
+            nearBoardSeen = true,
+        )
+        assertEquals("마두역, 마두역 방면으로 타시면 됩니다.", text)
+    }
+
+    @Test
+    fun `302 train board extracts direction before fast-car text`() {
+        val text = NaverDirectionConfirm.sentence(
+            listOf(
+                "김포공항역 5호선 열차 승차",
+                "송정역 방면 빠른 하차: 5-2",
+            ),
+        )
+        assertEquals("송정역, 송정역 방면으로 타시면 됩니다.", text)
+    }
+
+    @Test
+    fun `도보 후 열차 승차 title counts as boarding`() {
+        val text = NaverDirectionConfirm.sentence(
+            listOf(
+                "정발산역 3호선 도보 후 열차 승차",
+                "마두역 방면 빠른 하차: 2-4",
+            ),
+        )
+        assertEquals("마두역, 마두역 방면으로 타시면 됩니다.", text)
+    }
+
+    @Test
+    fun `bus stop direction without subway board stays quiet`() {
+        assertNull(
+            NaverDirectionConfirm.sentence(
+                listOf("99", "고양세무서 방면", "12분", "12정류장"),
+            ),
+        )
+    }
+
+    @Test
+    fun `direction alone without board or cue never speaks`() {
+        assertNull(NaverDirectionConfirm.sentence(listOf("마두역 방면", "다음 정류장")))
     }
 
     @Test
@@ -48,59 +130,77 @@ class NaverDirectionConfirmTest {
         assertEquals("마두", NaverDirectionConfirm.placeOf(listOf("마두역 방면")))
         assertEquals("백석", NaverDirectionConfirm.placeOf(listOf("백석 방면")))
         assertEquals("정발산", NaverDirectionConfirm.placeOf(listOf("정발산역 방면")))
+        assertEquals("송정", NaverDirectionConfirm.placeOf(listOf("송정역 방면 빠른 하차: 5-2")))
     }
 
     @Test
-    fun `bus stop numbers are not a subway direction`() {
-        assertNull(NaverDirectionConfirm.placeOf(listOf("12345 방면")))
+    fun `english boarding direction keeps station name`() {
+        VoiceLang.forceForTest(VoiceLang.Mode.ENGLISH)
+        assertEquals("This train is bound for Madu.", NaverDirectionConfirm.line("마두"))
     }
 
     @Test
-    fun `screen cue and direction speak once per guidance`() {
+    fun `screen board after near-board speaks once per place`() {
         val said = capture()
-        val screen = listOf("방면정보를 확인하세요", "백석역 방면")
+        assertTrue(NaverNearBoardNotice.note("승차역 부근입니다."))
+        val screen = listOf("3호선 정발산역 승차", "마두역 방면")
         NaverDirectionConfirmShadow.onScreen(screen, live = true, nowMs = 1_000L)
         NaverDirectionConfirmShadow.onScreen(screen, live = true, nowMs = 2_000L)
-        assertEquals(listOf("백석, 백석 방면입니다."), said)
+        assertEquals(listOf("마두역, 마두역 방면으로 타시면 됩니다."), said)
     }
 
     @Test
-    fun `notification cue waits for the screen direction`() {
+    fun `notification train board speaks the direction`() {
         val said = capture()
-        NaverDirectionConfirmShadow.onNotification(listOf("방면정보를 확인하세요"), nowMs = 1_000L)
-        assertTrue(said.isEmpty())
-        NaverDirectionConfirmShadow.onScreen(listOf("정발산역 방면"), live = true, nowMs = 5_000L)
-        assertEquals(listOf("정발산, 정발산 방면입니다."), said)
+        NaverDirectionConfirmShadow.onNotification(
+            listOf("김포공항역 5호선 열차 승차", "송정역 방면 빠른 하차: 5-2"),
+            nowMs = 1_000L,
+        )
+        assertEquals(listOf("송정역, 송정역 방면으로 타시면 됩니다."), said)
     }
 
     @Test
-    fun `direction alone without any cue never speaks`() {
+    fun `walk notification does not speak early`() {
         val said = capture()
-        NaverDirectionConfirmShadow.onScreen(listOf("정발산역 방면"), live = true, nowMs = 1_000L)
-        NaverDirectionConfirmShadow.onNotification(listOf("정발산역 방면"), nowMs = 2_000L)
-        assertTrue(said.isEmpty())
-    }
-
-    @Test
-    fun `cue too old for the direction says nothing`() {
-        val said = capture()
-        NaverDirectionConfirmShadow.onNotification(listOf("방면정보를 확인하세요"), nowMs = 1_000L)
-        NaverDirectionConfirmShadow.onScreen(
-            listOf("정발산역 방면"),
-            live = true,
-            nowMs = 1_000L + NaverDirectionConfirmShadow.CUE_WAIT_MS + 1,
+        NaverDirectionConfirmShadow.onNotification(
+            listOf("정발산역 3호선까지 걷기", "마두역 방면 빠른 하차: 2-4"),
+            nowMs = 1_000L,
         )
         assertTrue(said.isEmpty())
     }
 
     @Test
-    fun `next guidance may speak again`() {
+    fun `second subway board in the same ride may speak again`() {
         val said = capture()
-        val screen = listOf("방면정보를 확인하세요", "백석역 방면")
+        NaverDirectionConfirmShadow.onNotification(
+            listOf("정발산역 3호선 열차 승차", "마두역 방면"),
+            nowMs = 1_000L,
+        )
+        NaverDirectionConfirmShadow.onNotification(
+            listOf("김포공항역 5호선 열차 승차", "송정역 방면"),
+            nowMs = 2_000L,
+        )
+        assertEquals(
+            listOf(
+                "마두역, 마두역 방면으로 타시면 됩니다.",
+                "송정역, 송정역 방면으로 타시면 됩니다.",
+            ),
+            said,
+        )
+    }
+
+    @Test
+    fun `next guidance may repeat the same place`() {
+        val said = capture()
+        assertTrue(NaverNearBoardNotice.note("승차역 부근입니다."))
+        val screen = listOf("3호선 정발산역 승차", "마두역 방면")
         NaverDirectionConfirmShadow.onScreen(screen, live = true, nowMs = 1_000L)
         NaverDirectionConfirmShadow.onScreen(emptyList(), live = false, nowMs = 2_000L)
+        NaverNearBoardNotice.reset()
+        assertTrue(NaverNearBoardNotice.note("승차역 부근입니다."))
         NaverDirectionConfirmShadow.onScreen(screen, live = true, nowMs = 3_000L)
         assertEquals(2, said.size)
+        assertFalse(NaverDirectionConfirm.hasCue(listOf("마두역 방면")))
     }
 
     private fun capture(): MutableList<String> {

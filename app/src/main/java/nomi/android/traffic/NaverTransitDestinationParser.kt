@@ -32,7 +32,9 @@ object NaverTransitDestinationParser {
     fun isLiveGuidance(blobs: List<String>): Boolean =
         blobs.any {
             val text = clean(it)
-            text == "안내 중" || text == "안내중"
+            // Exact pill, or Naver's combined route chip ("1번째 경로, 안내 중").
+            text == "안내 중" || text == "안내중" ||
+                text.contains("안내 중") || text.contains("안내중")
         }
 
     internal fun clean(raw: String?): String =

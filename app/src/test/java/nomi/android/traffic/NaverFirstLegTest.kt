@@ -102,11 +102,14 @@ class NaverFirstLegTest {
         val subway = NaverFirstLeg.read(subwayTop)
         assertTrue(NaverFirstLeg.allows("3호선이 곧 도착합니다.", subway))
         assertTrue(NaverFirstLeg.allows("3호선", subway))
+        assertTrue(NaverFirstLeg.allows("The Line 3 train arrives in 5 minutes.", subway))
+        assertFalse(NaverFirstLeg.allows("The Line 2 train arrives in 5 minutes.", subway))
         assertFalse(NaverFirstLeg.allows("033번, 033번 버스가 5분 뒤 도착합니다.", subway))
 
         val bus = NaverFirstLeg.read(busTop)
         assertTrue(NaverFirstLeg.allows("99번, 99번 버스가 3분 뒤 도착합니다.", bus))
         assertTrue(NaverFirstLeg.allows("81", bus))
+        assertTrue(NaverFirstLeg.allows("Bus 81 arrives in 3 minutes.", bus))
         assertFalse(NaverFirstLeg.allows("3호선", bus))
 
         assertTrue(NaverFirstLeg.allows("아무거나", null))

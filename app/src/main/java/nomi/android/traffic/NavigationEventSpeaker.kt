@@ -113,8 +113,9 @@ class NavigationEventSpeaker(
         val now = System.currentTimeMillis()
         val say = synchronized(lock) { startAck.take(now) }
         if (!say) return
-        NaverTripStartDebug.note("start_ack_fire text=[${GuidanceStartAck.LINE}]")
-        speakAside(GuidanceStartAck.LINE)
+        val ack = GuidanceStartAck.line()
+        NaverTripStartDebug.note("start_ack_fire text=[$ack]")
+        speakAside(ack)
     }
 
     fun cancelStartBrief() {
@@ -434,6 +435,7 @@ class NavigationEventSpeaker(
 
 /** The line a briefing opens with: "99번, …" → 99번, "3호선이 …" → 3호선. */
 internal fun briefRouteKey(line: String): String? {
+    nomi.android.traffic.voice.EnglishSpeech.routeKey(line)?.let { return it }
     val head = line.trim().split(' ', ',').firstOrNull { it.isNotBlank() } ?: return null
     return head.removeSuffix("이").ifBlank { null }
 }

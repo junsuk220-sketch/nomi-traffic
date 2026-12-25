@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google.countdown
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.api.google.read.GoogleStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +34,7 @@ class GoogleCountdownTest {
     }
 
     @Before
-    fun setUp() = GoogleCountdown.resetForTest()
+    fun setUp() { VoiceLang.forceForTest(VoiceLang.Mode.KOREAN); GoogleCountdown.resetForTest() }
 
     @Test
     fun `speaks 10 5 2 soon once each`() {
@@ -67,6 +69,52 @@ class GoogleCountdownTest {
         GoogleCountdown.onStep(GoogleStep.Board("81", "모모월드", "오후 10:33", "오후 11:21"), at(22, 26))
         assertFalse(GoogleCountdown.active)
         assertEquals(emptyList<String>(), run(at(22, 26), at(22, 34)))
+        GoogleCountdown.onStep(GoogleStep.Board("81", "모모월드", "오후 10:33", "오후 11:21"), at(22, 27))
+        assertFalse(GoogleCountdown.active)
+    }
+
+    @Test
+    fun `transfer board without a wait notification starts the ladder`() {
+        GoogleCountdown.onStep(wait("오후 10:33"), at(22, 20))
+        GoogleCountdown.onStep(GoogleStep.Ride("저동중고교", 2, "정류장", 2, "오후 11:21"), at(22, 30))
+        GoogleCountdown.onStep(
+            GoogleStep.Alight("저동중고교", null, null, 0, "999", "오후 10:52", "오후 11:21", here = true),
+            at(22, 34),
+        )
+        assertEquals(
+            "999번, 999번 버스가 10분 후 도착해요.",
+            GoogleCountdown.onStep(
+                GoogleStep.TransferWait("999", "풍산역", "오후 10:52", "오후 11:21"),
+                at(22, 42),
+            ),
+        )
+        assertEquals(
+            listOf(
+                "999번, 999번 버스가 5분 후 도착해요.",
+                "999번, 999번 버스가 2분 후 도착해요.",
+                "999번, 999번 버스, 곧 도착합니다.",
+            ),
+            run(at(22, 47), at(22, 52)),
+        )
+    }
+
+    @Test
+    fun `missed transfer bus reopens the ladder on the later clock`() {
+        GoogleCountdown.onStep(
+            GoogleStep.Alight("저동중고교", null, null, 0, "9711", "오후 6:13", "오후 6:48", here = true),
+            at(18, 13),
+        )
+        GoogleCountdown.onStep(
+            GoogleStep.Board("9711", "일산동부경찰서", "오후 6:13", "오후 6:48"),
+            at(18, 14),
+        )
+        assertEquals(
+            "9711번, 9711번 버스가 5분 후 도착해요.",
+            GoogleCountdown.onStep(
+                GoogleStep.Board("9711", "일산동부경찰서", "오후 6:24", "오후 6:50"),
+                at(18, 19),
+            ),
+        )
     }
 
     @Test

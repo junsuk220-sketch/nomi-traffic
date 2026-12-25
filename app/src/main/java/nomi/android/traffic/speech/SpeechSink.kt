@@ -91,8 +91,13 @@ class SpeechSink(
                     pending = null
                     return@TextToSpeech
                 }
+                val voiceLocale = try {
+                    nomi.android.traffic.voice.VoiceLang.ttsLocale(appContext)
+                } catch (_: Exception) {
+                    Locale.KOREAN
+                }
                 val lang = try {
-                    engine.setLanguage(Locale.KOREAN)
+                    engine.setLanguage(voiceLocale)
                 } catch (e: Exception) {
                     Log.w(NaverMapNotification.TAG, "[NAV_TTS] language failed: ${e.message}")
                     engineReady = false
@@ -100,7 +105,7 @@ class SpeechSink(
                     return@TextToSpeech
                 }
                 if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.w(NaverMapNotification.TAG, "[NAV_TTS] Korean unsupported result=$lang")
+                    Log.w(NaverMapNotification.TAG, "[NAV_TTS] locale unsupported result=$lang locale=$voiceLocale")
                     engineReady = false
                     pending = null
                     return@TextToSpeech
@@ -235,13 +240,26 @@ class SpeechSink(
             endSpeakHold()
             return
         }
+        val voiceLocale = try {
+            nomi.android.traffic.voice.VoiceLang.ttsLocale(appContext)
+        } catch (_: Exception) {
+            Locale.KOREAN
+        }
+        try {
+            engine.setLanguage(voiceLocale)
+        } catch (_: Exception) {
+        }
         seq += 1
         val utteranceId = "nav-event-$seq"
         val started = SystemClock.elapsedRealtime()
         val params = Bundle()
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, SPEAK_VOLUME)
-        // Cells keep "2650번"; TTS hears "이육오공번". Ledger stays on the cell text.
-        val heard = SpeechPronounce.forTts(text)
+        // Korean cells keep "2650번"; TTS hears "이육오공번". English keeps digits as-is.
+        val heard = if (nomi.android.traffic.voice.VoiceLang.english(appContext)) {
+            nomi.android.traffic.voice.EnglishSpeech.forSpeech(text)
+        } else {
+            SpeechPronounce.forTts(text)
+        }
         val code = engine.speak(heard, TextToSpeech.QUEUE_ADD, params, utteranceId)
         val speakMs = SystemClock.elapsedRealtime() - started
         trace("dispatch id=$utteranceId code=$code text=$text tts=$heard")

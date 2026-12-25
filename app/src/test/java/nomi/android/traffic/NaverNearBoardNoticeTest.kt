@@ -7,9 +7,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Observation tier (constitution 8-1 · 부록 E): this notice only records that the
- * scrap appeared. `note` returning true means "log it once", not "now speak".
- * There is no reader for the state on purpose — see the 2026-09-18 revision.
+ * Near-board latch: `note` is once per journey; `hasSeen` unlocks boarding
+ * speech (지하철 방면 confirm) for screen boards that omit `열차 승차`.
  */
 class NaverNearBoardNoticeTest {
 
@@ -25,8 +24,11 @@ class NaverNearBoardNoticeTest {
 
     @Test
     fun `the boarding-stop wording is recorded once`() {
+        assertFalse(NaverNearBoardNotice.hasSeen())
         assertTrue(NaverNearBoardNotice.note("승차정류장 부근입니다."))
+        assertTrue(NaverNearBoardNotice.hasSeen())
         assertFalse(NaverNearBoardNotice.note("승차정류장 부근입니다."))
+        assertTrue(NaverNearBoardNotice.hasSeen())
     }
 
     @Test

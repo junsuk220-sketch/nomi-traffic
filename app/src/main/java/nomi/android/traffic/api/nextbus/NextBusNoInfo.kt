@@ -65,7 +65,11 @@ object NextBusNoInfo {
             return NextBusNoInfoOutcome(note = "no_lines $where", stopNo = stop.stopNo)
         }
         return NextBusNoInfoOutcome(
-            text = "${stop.noInfoLines.joinToString(", ")} 도착 정보가 아직 없습니다.",
+            text = if (nomi.android.traffic.voice.VoiceLang.english()) {
+                "Arrival time for ${stop.noInfoLines.joinToString(", ")} is not available yet."
+            } else {
+                "${stop.noInfoLines.joinToString(", ")} 도착 정보가 아직 없습니다."
+            },
             note = "no_info $where",
             stopNo = stop.stopNo,
         )

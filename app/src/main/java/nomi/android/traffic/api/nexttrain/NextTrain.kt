@@ -61,7 +61,12 @@ object NextTrain {
 
     /** `다음 열차는 20분, 20분 후 도착입니다.` */
     internal fun text(minutes: Int): String =
-        "다음 열차는 ${minutes}분, ${minutes}분 후 도착입니다."
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val whenText = nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)
+            "The next train arrives in $whenText."
+        } else {
+            "다음 열차는 ${minutes}분, ${minutes}분 후 도착입니다."
+        }
 
     private fun soonestMinutes(rows: List<TransitRow>): Int? =
         rows.mapNotNull { TransitSoonEta.minutes(it.eta) }.minOrNull()

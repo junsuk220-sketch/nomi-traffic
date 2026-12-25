@@ -13,6 +13,7 @@
         <exclude domain="file" path="nomi-fastcar.log" />
         <exclude domain="file" path="nomi-nexttrain.log" />
         <exclude domain="file" path="nomi-direction.log" />
+        <exclude domain="file" path="nomi-walkpath.log" />
         <exclude domain="file" path="nomi-bustransfer.log" />
         <exclude domain="file" path="nomi-tripstart.log" />
         <exclude domain="file" path="nomi-nextbus.log" />
@@ -20,6 +21,7 @@
         <exclude domain="file" path="nomi-buswait-trace.jsonl" />
         <exclude domain="file" path="nomi-eventfirst.jsonl" />
         <exclude domain="file" path="nomi-google-feed.log" />
+        <exclude domain="file" path="nomi-google-startack.log" />
         <exclude domain="file" path="nomi-google-brief.log" />
         <exclude domain="file" path="nomi-google-walk.log" />
         <exclude domain="file" path="nomi-google-wait.log" />
@@ -29,6 +31,10 @@
         <exclude domain="file" path="nomi-google-alight.log" />
         <exclude domain="file" path="nomi-google-transfer.log" />
         <exclude domain="file" path="nomi-google-countdown.log" />
+        <exclude domain="file" path="nomi-google-direction.log" />
+        <exclude domain="file" path="nomi-google-passage.log" />
+        <exclude domain="file" path="nomi-google-next.log" />
+        <exclude domain="file" path="nomi-google-seat.log" />
         <exclude domain="file" path="nomi-setup-nudge.log" />
         <exclude domain="file" path="nomi-beacon.log" />
         <exclude domain="file" path="nomi-google-beacon.log" />
@@ -44,6 +50,7 @@
         <exclude domain="file" path="nomi-fastcar.log" />
         <exclude domain="file" path="nomi-nexttrain.log" />
         <exclude domain="file" path="nomi-direction.log" />
+        <exclude domain="file" path="nomi-walkpath.log" />
         <exclude domain="file" path="nomi-bustransfer.log" />
         <exclude domain="file" path="nomi-tripstart.log" />
         <exclude domain="file" path="nomi-nextbus.log" />
@@ -51,6 +58,7 @@
         <exclude domain="file" path="nomi-buswait-trace.jsonl" />
         <exclude domain="file" path="nomi-eventfirst.jsonl" />
         <exclude domain="file" path="nomi-google-feed.log" />
+        <exclude domain="file" path="nomi-google-startack.log" />
         <exclude domain="file" path="nomi-google-brief.log" />
         <exclude domain="file" path="nomi-google-walk.log" />
         <exclude domain="file" path="nomi-google-wait.log" />
@@ -60,6 +68,10 @@
         <exclude domain="file" path="nomi-google-alight.log" />
         <exclude domain="file" path="nomi-google-transfer.log" />
         <exclude domain="file" path="nomi-google-countdown.log" />
+        <exclude domain="file" path="nomi-google-direction.log" />
+        <exclude domain="file" path="nomi-google-passage.log" />
+        <exclude domain="file" path="nomi-google-next.log" />
+        <exclude domain="file" path="nomi-google-seat.log" />
         <exclude domain="file" path="nomi-setup-nudge.log" />
         <exclude domain="file" path="nomi-beacon.log" />
         <exclude domain="file" path="nomi-google-beacon.log" />

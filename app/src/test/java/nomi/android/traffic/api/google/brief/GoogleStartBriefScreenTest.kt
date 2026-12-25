@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google.brief
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.GoogleTransitAccessibilityParser.Node
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -64,7 +66,7 @@ class GoogleStartBriefScreenTest {
     }.timeInMillis
 
     @Before
-    fun setUp() = GoogleStartBrief.resetForTest()
+    fun setUp() { VoiceLang.forceForTest(VoiceLang.Mode.KOREAN); GoogleStartBrief.resetForTest() }
 
     @Test
     fun `opened route before start stays silent`() {

@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google.prepare
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.api.google.read.GoogleStepReader
 import nomi.android.traffic.api.google.ride.GoogleRide
 import org.junit.Assert.assertEquals
@@ -17,6 +19,7 @@ class GooglePrepareTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         GooglePrepare.resetForTest()
         GoogleRide.resetForTest()
     }

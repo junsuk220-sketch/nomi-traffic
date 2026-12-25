@@ -13,9 +13,11 @@ package nomi.android.traffic.speech
 object SpeechMouth {
 
     /** Walk times drift ("3분" then "1분"); arrivals name a line. */
-    private val WALK = Regex("""(?:걸어서|도보) 약? ?(\d+)분""")
+    private val WALK = Regex("""(?:걸어서|도보) 약? ?(\d+)분|(?i)on foot""")
     private val BUS = Regex("""([A-Za-z]?\d{1,5}(?:-\d+)?[A-Za-z가-힣]?)번""")
+    private val BUS_EN = Regex("""(?i)\bBus\s+([A-Za-z]?\d{1,5}(?:-\d+)?[A-Za-z]?)\b""")
     private val TRAIN = Regex("""(\d+호선|[가-힣A-Za-z]+선)""")
+    private val TRAIN_EN = Regex("""(?i)\bLine\s+(\d+)\b""")
 
     /**
      * @return the line to speak, or null when it only repeats the recent one.
@@ -40,12 +42,15 @@ object SpeechMouth {
         val out = LinkedHashSet<Fact>()
         if (WALK.containsMatchIn(text)) out.add(Fact(Kind.WALK, "walk"))
         BUS.findAll(text).forEach { out.add(Fact(Kind.BUS, it.groupValues[1])) }
+        BUS_EN.findAll(text).forEach { out.add(Fact(Kind.BUS, it.groupValues[1])) }
         // Train only when the line names no bus: a bus stop called "…선" is not a train.
         if (out.none { it.kind == Kind.BUS }) {
-            TRAIN.find(text)?.let {
-                val line = it.groupValues[1]
+            val named = TRAIN.find(text)?.groupValues?.get(1)
+                ?: nomi.android.traffic.voice.EnglishStationNames.lineFromEnglish(text)
+                ?: TRAIN_EN.find(text)?.let { "Line ${it.groupValues[1]}" }
+            named?.let {
                 val rung = trainRung(text)
-                out.add(Fact(Kind.TRAIN, if (rung == null) line else "$line|$rung"))
+                out.add(Fact(Kind.TRAIN, if (rung == null) it else "$it|$rung"))
             }
         }
         return out
@@ -53,10 +58,11 @@ object SpeechMouth {
 
     /**
      * The first minute in the line is this train. 3~5 share "5", 6~10 share "10",
-     * so the next rung is not the same fact. A later "다음 열차" minute is ignored.
+     * so the next rung is not the same fact. A later "다음 열차" / "Next train" minute
+     * is ignored. Korean and English wait lines share the same cart bands.
      */
     private fun trainRung(text: String): String? {
-        val head = text.substringBefore("다음")
+        val head = text.substringBefore("다음").substringBefore("The next train").substringBefore("Next train")
         if (SOON.containsMatchIn(head)) return "곧"
         val minutes = TRAIN_MINUTE.find(head)?.groupValues?.get(1)?.toIntOrNull() ?: return null
         return when {
@@ -68,8 +74,8 @@ object SpeechMouth {
         }
     }
 
-    private val SOON = Regex("""곧""")
-    private val TRAIN_MINUTE = Regex("""(\d+)\s*분""")
+    private val SOON = Regex("""곧|arriving soon|now approaching""", RegexOption.IGNORE_CASE)
+    private val TRAIN_MINUTE = Regex("""(\d+)\s*(?:분|minutes?)""", RegexOption.IGNORE_CASE)
 
     enum class Kind { WALK, BUS, TRAIN, OTHER }
 

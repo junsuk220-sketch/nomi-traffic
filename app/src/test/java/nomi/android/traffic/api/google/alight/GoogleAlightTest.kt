@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google.alight
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.api.google.prepare.GooglePrepare
 import nomi.android.traffic.api.google.read.GoogleStepReader
 import nomi.android.traffic.api.google.transfer.GoogleTransfer
@@ -25,28 +27,48 @@ class GoogleAlightTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         GoogleAlight.resetForTest()
         GooglePrepare.resetForTest()
         GoogleTransfer.resetForTest()
     }
 
     @Test
-    fun `next place speaks once`() {
+    fun `next stop wording is not this stop`() {
         assertNull(GoogleAlight.onStep(alight("정류장 2개 · 1분 · 999(으)로 환승 · 오후 8:56")))
+        assertNull(GoogleAlight.onStep(alight("다음 경유지 · 1분 · 999(으)로 환승 · 오후 8:56")))
         assertEquals(
             "이번 정류장 저동초교삼거리에서 하차하세요.",
-            GoogleAlight.onStep(alight("다음 경유지 · 1분 · 999(으)로 환승 · 오후 8:56")),
+            GoogleAlight.onStep(alight("다음 경유지 · 0분 · 999(으)로 환승 · 오후 8:56")),
         )
+        assertNull(GoogleAlight.onStep(alight("다음 경유지 · 0분 · 999(으)로 환승 · 오후 8:56")))
+    }
+
+    @Test
+    fun `transfer notification speaks this stop if zero minutes never came`() {
         assertNull(GoogleAlight.onStep(alight("다음 경유지 · 1분 · 999(으)로 환승 · 오후 8:56")))
+        val transfer = GoogleStepReader.read("999(으)로 환승", "저동초교삼거리 · 오후 8:56 출발", arrive)!!
+        assertEquals("이번 정류장 저동초교삼거리에서 하차하세요.", GoogleAlight.onStep(transfer))
+    }
+
+    @Test
+    fun `arrival speaks this stop when the last cue still had minutes`() {
+        assertNull(GoogleAlight.onStep(alight("다음 경유지 · 1분")))
+        val arrived = GoogleStepReader.read("도착", "우림보보카운티2 개방화장실", null)!!
+        assertEquals("이번 정류장 저동초교삼거리에서 하차하세요.", GoogleAlight.onStep(arrived))
     }
 
     @Test
     fun `transfer line does not change this phrase`() {
         val step = alight("다음 경유지 · 1분 · 999(으)로 환승 · 오후 8:56")
-        assertEquals("이번 정류장 저동초교삼거리에서 하차하세요.", GoogleAlight.onStep(step))
+        assertNull(GoogleAlight.onStep(step))
         assertEquals(
             "다음 버스는 999번입니다. 12분 후 도착합니다.",
             GoogleTransfer.onStep(step, at(20, 44)),
+        )
+        assertEquals(
+            "이번 정류장 저동초교삼거리에서 하차하세요.",
+            GoogleAlight.onStep(alight("다음 경유지 · 0분 · 999(으)로 환승 · 오후 8:56")),
         )
     }
 
@@ -59,7 +81,7 @@ class GoogleAlightTest {
 
     @Test
     fun `trip end lets the same stop speak again`() {
-        val here = alight("다음 경유지 · 1분 · 999(으)로 환승 · 오후 8:56")
+        val here = alight("다음 경유지 · 0분 · 999(으)로 환승 · 오후 8:56")
         GoogleAlight.onStep(here)
         GoogleAlight.reset()
         assertEquals("이번 정류장 저동초교삼거리에서 하차하세요.", GoogleAlight.onStep(here))

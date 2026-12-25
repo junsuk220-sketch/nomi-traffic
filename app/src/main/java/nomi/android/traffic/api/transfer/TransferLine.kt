@@ -20,6 +20,11 @@ internal object TransferLine {
             next = next,
             walkMinutes = null,
         ) ?: return null
-        return if (next == null) "$base 다음 열차 정보는 아직 없습니다." else base
+        if (next != null) return base
+        return if (nomi.android.traffic.voice.VoiceLang.english()) {
+            "$base The next train time is not available yet."
+        } else {
+            "$base 다음 열차 정보는 아직 없습니다."
+        }
     }
 }

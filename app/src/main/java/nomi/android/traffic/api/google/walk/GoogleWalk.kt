@@ -1,5 +1,6 @@
 package nomi.android.traffic.api.google.walk
 
+import nomi.android.traffic.api.google.read.GoogleLines
 import nomi.android.traffic.api.google.read.GoogleStep
 
 /**
@@ -23,7 +24,7 @@ object GoogleWalk {
         val speak = last == null || marks.any { minutes <= it && last > it }
         if (!speak) return null
         lastSpoken = minutes
-        return "걸어서 약 ${minutes}분입니다."
+        return GoogleLines.walk(minutes)
     }
 
     @Synchronized

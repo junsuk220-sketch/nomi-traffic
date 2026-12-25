@@ -42,8 +42,13 @@ object FastCar {
         spoken.clear()
     }
 
-    /** `빠른 하차 2다시4, 2다시4입니다.` */
+    /** `빠른 하차 2다시4, 2다시4입니다.` / English: `Quick exit 2-4, 2-4.` */
     internal fun text(kind: String, cars: List<String>): String {
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val said = cars.joinToString(" or ")
+            val verb = if (kind == "환승") "Transfer in car" else "Get off in car"
+            return "$verb $said. $verb $said."
+        }
         val said = cars.joinToString(" 또는 ") { it.replace("-", "다시") }
         return "빠른 $kind $said, ${said}입니다."
     }

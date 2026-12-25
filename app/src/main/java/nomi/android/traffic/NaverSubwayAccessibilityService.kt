@@ -19,6 +19,8 @@ import nomi.android.traffic.api.nexttrain.NextTrainDebug
 import nomi.android.traffic.api.nextbus.NextBusNoInfoShadow
 import nomi.android.traffic.api.routelegs.RouteLegs
 import nomi.android.traffic.api.routelegs.RouteLegsDebug
+import nomi.android.traffic.api.walkpath.WalkPathGuideDebug
+import nomi.android.traffic.api.walkpath.WalkPathGuideShadow
 import nomi.android.traffic.observe.TransitObservation
 import nomi.android.traffic.observe.TransitObservationDebug
 import nomi.android.traffic.observe.TransitReading
@@ -35,7 +37,7 @@ import nomi.traffic.A11yItem
  * Reads the current Naver Maps screen for subway 빠른 하차 / 빠른 환승,
  * transfer walk after alight, bus board direction, live bus rows,
  * and trip-start briefing after guidance begins.
- * Does not call TTS itself or click.
+ * One exception: [WalkPathGuideShadow] may tap Naver's `도보길안내` once per walk leg.
  */
 class NaverSubwayAccessibilityService : AccessibilityService() {
 
@@ -333,6 +335,12 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
                 NaverDirectionConfirmShadow.onScreen(screenBlobs, live, now)
             } catch (_: Throwable) {
             }
+            if (live) {
+                try {
+                    WalkPathGuideShadow.tick(this, screenBlobs, now)
+                } catch (_: Throwable) {
+                }
+            }
 
             if (live && NaverTripStartSession.holdBusWait(now)) {
                 return
@@ -445,6 +453,7 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
         boardDirectionReadyAtMs = 0L
         pendingBoardDirection = null
         NaverDirectionConfirmShadow.reset()
+        WalkPathGuideShadow.reset()
     }
 
     override fun onServiceConnected() {
@@ -464,6 +473,8 @@ class NaverSubwayAccessibilityService : AccessibilityService() {
         NextTrainDebug.emit("feed_attached a11y")
         NaverDirectionConfirmDebug.attach(filesDir)
         NaverDirectionConfirmDebug.emit("feed_attached a11y")
+        WalkPathGuideDebug.attach(filesDir)
+        WalkPathGuideDebug.emit("feed_attached a11y")
         NextBusNoInfoDebug.attach(filesDir)
         NextBusNoInfoDebug.emit("feed_attached a11y")
         RouteLegsDebug.attach(filesDir)

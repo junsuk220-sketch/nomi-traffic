@@ -67,6 +67,16 @@ class NaverTransitDestinationParserTest {
     }
 
     @Test
+    fun `combined route chip still counts as live`() {
+        assertEquals(
+            true,
+            NaverTransitDestinationParser.isLiveGuidance(
+                listOf("1번째 경로, 안내 중", "3호선 정발산역 승차"),
+            ),
+        )
+    }
+
+    @Test
     fun `until-move subway label is the final destination`() {
         assertEquals(
             "대화역",

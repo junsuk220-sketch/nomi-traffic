@@ -14,8 +14,8 @@ android {
         applicationId = "nomi.traffic"
         minSdk = 26
         targetSdk = 36
-        versionCode = 204
-        versionName = "1.0.1-v186-ack-direction"
+        versionCode = 219
+        versionName = "1.0.1-subway-en-pa"
         buildConfigField("String", "SEOUL_SUBWAY_API_KEY", quote(seoulSubwayApiKey()))
     }
 

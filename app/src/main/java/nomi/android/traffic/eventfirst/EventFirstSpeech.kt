@@ -62,15 +62,37 @@ internal object EventFirstSpeech {
             ),
         )
 
-    private fun trainLine(event: NaverTransitEvent.WaitTrain, brief: Boolean): String? =
-        NavigationEventSpeech.line(
+    private fun trainLine(event: NaverTransitEvent.WaitTrain, brief: Boolean): String? {
+        if (!nomi.android.traffic.voice.VoiceLang.english()) {
+            return NavigationEventSpeech.line(
+                waitEvent(
+                    arrivals = event.arrivals,
+                    kind = NaverMapsTransit.KIND_SUBWAY,
+                    brief = brief,
+                    atMs = event.atMs,
+                ),
+            )
+        }
+        val deps = event.departures
+        val target = deps.minWithOrNull(
+            compareBy { nomi.android.traffic.TransitSoonEta.minutes(it.eta) ?: Int.MAX_VALUE },
+        )
+        val orderedDeps = if (target == null) deps else listOf(target) + deps.filterNot { it === target }
+        val arrivals = orderedDeps.map {
+            NavigationBusArrival(line = event.line, eta = it.eta)
+        }
+        // English wait speech names the headsign, so keep `오금행 (5분)` in raw.
+        val raw = orderedDeps.joinToString(", ") { "${it.direction} (${it.eta})" }
+        return NavigationEventSpeech.line(
             waitEvent(
-                arrivals = event.arrivals,
+                arrivals = arrivals,
                 kind = NaverMapsTransit.KIND_SUBWAY,
                 brief = brief,
                 atMs = event.atMs,
+                raw = raw,
             ),
         )
+    }
 
     /**
      * The tracked vehicle has to lead the list: [NavigationEventSpeech] speaks
@@ -81,13 +103,14 @@ internal object EventFirstSpeech {
         kind: String,
         brief: Boolean,
         atMs: Long,
+        raw: String = "",
     ): NavigationEvent {
         val target = EventFirstPolicy.soonest(arrivals)
         val ordered = if (target == null) arrivals else listOf(target) + (arrivals - target)
         return naverEvent(
             action = if (brief) NaverMapsTransit.TRIP_START_ACTION else "",
             rawText = kind,
-            busInfo = NavigationBusInfo(raw = "", arrivals = ordered),
+            busInfo = NavigationBusInfo(raw = raw, arrivals = ordered),
             atMs = atMs,
         )
     }
@@ -122,6 +145,9 @@ internal object EventFirstSpeech {
     private fun alightNowLine(event: NaverTransitEvent.AlightNow): String? {
         val station = event.station?.trim().orEmpty()
         if (station.isEmpty()) return null
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            return "This stop is ${nomi.android.traffic.voice.EnglishSpeech.station(station)}."
+        }
         val place = placeOf(event.unit, station)
         return "이번 ${place}은 ${station}입니다. 이번 ${place}에서 하차하세요."
     }
@@ -129,6 +155,17 @@ internal object EventFirstSpeech {
     private fun transferLine(event: NaverTransitEvent.AlightTransfer, withAlight: Boolean): String? {
         val line = event.transferLine?.trim().orEmpty()
         val door = event.doorSide?.trim().orEmpty()
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val doorEn = nomi.android.traffic.voice.EnglishSpeech.door(door)
+            val transfer = if (line.isEmpty()) null
+            else "You can transfer to ${nomi.android.traffic.voice.EnglishSpeech.line(line)}."
+            val doors = doorEn?.let { "The doors are on your $it." }
+            val tail = listOfNotNull(doors, transfer).joinToString(" ").ifEmpty { return null }
+            if (!withAlight) return tail
+            val station = event.station.trim()
+            if (station.isEmpty()) return tail
+            return "This stop is ${nomi.android.traffic.voice.EnglishSpeech.station(station)}. $tail"
+        }
         val tail = when {
             line.isNotEmpty() && door.isNotEmpty() -> "내리는 문은 ${door}입니다. ${line}으로 환승입니다."
             line.isNotEmpty() -> "${line}으로 환승입니다."

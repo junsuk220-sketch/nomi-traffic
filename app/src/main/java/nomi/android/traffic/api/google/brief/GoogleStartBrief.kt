@@ -60,10 +60,10 @@ object GoogleStartBrief {
             ?: boardHereEvent(blobs, nowMillis)
             ?: return null
         val text = NavigationEventSpeech.line(event) ?: return null
-        val first = Regex("""(\d+)분 후""").find(text)?.groupValues?.get(1)?.toIntOrNull()
+        val first = Regex("""(\d+)\s*(?:분 후|minutes?)""").find(text)?.groupValues?.get(1)?.toIntOrNull()
         val next = nextMinutes(blobs, nowMillis, first) ?: return text
-        val vehicle = if (event.rawText == GoogleMapsTransit.KIND_SUBWAY) "열차" else "버스"
-        return "$text 다음 ${vehicle}는 ${next}분 후입니다."
+        val bus = event.rawText != GoogleMapsTransit.KIND_SUBWAY
+        return text + nomi.android.traffic.api.google.read.GoogleLines.nextAfterBrief(bus, next)
     }
 
     private fun isRouteList(root: GoogleTransitAccessibilityParser.Node): Boolean =

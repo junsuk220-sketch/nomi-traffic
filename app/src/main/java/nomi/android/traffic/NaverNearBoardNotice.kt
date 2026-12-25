@@ -1,12 +1,11 @@
 package nomi.android.traffic
 
 /**
- * Observation tier: records that Naver said we reached the boarding stop
- * (`승차역 부근에 도착했습니다`). Zero occurrences in the 2026-09-15~18 field
- * capture, so it gates nothing and triggers nothing — there is deliberately no
- * way to read this state. Promoting it needs field evidence and a protection
- * test first (constitution 8-1 · 8-2 · 제22원칙).
- * Broad scraps like `역 부근` or `도보 후 열차 승차` fire during the walk.
+ * Records that Naver said we reached the boarding stop
+ * (`승차역 부근에 도착했습니다`). Used to gate near-board speech
+ * (지하철 방면 confirm). Broad scraps like `역 부근` or
+ * `도보 후 열차 승차` during the walk are not this signal —
+ * those need the explicit boarding-stop wording.
  */
 internal object NaverNearBoardNotice {
 
@@ -22,6 +21,9 @@ internal object NaverNearBoardNotice {
         return true
     }
 
+    /** Whether this journey already heard Naver's boarding-stop line. */
+    fun hasSeen(): Boolean = recorded
+
     fun reset() {
         recorded = false
     }
@@ -35,4 +37,3 @@ internal object NaverNearBoardNotice {
         return false
     }
 }
-

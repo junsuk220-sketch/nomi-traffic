@@ -81,7 +81,11 @@ object NavigationEventSpeech {
         val exit = event.title.trim().removeSuffix("번").trim()
         val minutes = event.distanceMeters ?: return null
         if (exit.isEmpty() || minutes <= 0) return null
-        return "${exit}번 출구로 나가서, 버스 정류장까지 걸어서 약 ${minutes}분입니다."
+        return if (nomi.android.traffic.voice.VoiceLang.english()) {
+            "Exit through exit $exit. About ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)} on foot to the bus stop."
+        } else {
+            "${exit}번 출구로 나가서, 버스 정류장까지 걸어서 약 ${minutes}분입니다."
+        }
     }
 
     private fun naverBoardDirectionLine(event: NavigationEvent): String? {
@@ -90,7 +94,12 @@ object NavigationEventSpeech {
         val line = event.title.trim()
         val direction = shortenDirection(event.landmark?.trim().orEmpty())
         if (line.isEmpty() || direction.isEmpty()) return null
-        return "${line}번 버스입니다. ${direction}입니다."
+        return if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val place = nomi.android.traffic.voice.EnglishSpeech.station(direction.removeSuffix("방면"))
+            "Bus $line. This bus is bound for $place."
+        } else {
+            "${line}번 버스입니다. ${direction}입니다."
+        }
     }
 
     /** `삼송역사거리.지축차량기지입구 방면` → `삼송역사거리 방면`. */
@@ -118,35 +127,54 @@ object NavigationEventSpeech {
         val walk = event.distanceMeters
         val subway = event.rawText == GoogleMapsTransit.KIND_SUBWAY ||
             event.rawText == NaverMapsTransit.KIND_SUBWAY
+        val en = nomi.android.traffic.voice.VoiceLang.english()
         val vehicle = if (subway) {
             when {
                 first.eta.isBlank() -> {
                     val bound = TRAIN_BOUND.find(event.busInfo?.raw.orEmpty())
                         ?.groupValues?.get(1)?.trim().orEmpty()
-                    return if (bound.isEmpty()) {
+                    return if (en) {
+                        if (bound.isEmpty()) "Arrival time for the ${lineName(first.line)} train is unavailable."
+                        else "Arrival time for the train bound for ${boundName(bound)} is unavailable."
+                    } else if (bound.isEmpty()) {
                         "${first.line} 열차 도착 예정 정보가 없습니다."
                     } else {
                         "${first.line} ${bound} 열차 도착 예정 정보가 없습니다."
                     }
                 }
-                isSoonEta(first.eta) -> "${subwaySubject(first.line)}, 곧 도착합니다."
+                isSoonEta(first.eta) -> {
+                    val bound = currentTrainBound(event)
+                    if (en) {
+                        approaching(first.line, bound)
+                    } else {
+                        "${subwaySubject(first.line)}, 곧 도착합니다."
+                    }
+                }
                 else -> {
                     val minutes = etaMinutesPattern.find(first.eta)?.groupValues?.get(1)?.toIntOrNull()
                         ?: return null
                     if (minutes < 1) return null
-                    "${subwaySubject(first.line)} ${minutes}분 후 출발합니다."
+                    if (en) {
+                        arrivesIn(first.line, currentTrainBound(event), minutes)
+                    } else {
+                        "${subwaySubject(first.line)} ${minutes}분 후 출발합니다."
+                    }
                 }
             }
         } else {
             when {
                 first.eta.isBlank() ->
-                    return "${first.line}번 버스 도착 예정 정보가 없습니다."
-                isSoonEta(first.eta) -> "${first.line}번, ${first.line}번 버스, 곧 도착합니다."
+                    return if (en) "Arrival time for bus ${first.line} is unavailable."
+                    else "${first.line}번 버스 도착 예정 정보가 없습니다."
+                isSoonEta(first.eta) ->
+                    if (en) "Bus ${first.line} is now approaching."
+                    else "${first.line}번, ${first.line}번 버스, 곧 도착합니다."
                 else -> {
                     val minutes = etaMinutesPattern.find(first.eta)?.groupValues?.get(1)?.toIntOrNull()
                         ?: return null
                     if (minutes < 1) return null
-                    "${first.line}번, ${first.line}번 버스가 ${minutes}분 후 도착합니다."
+                    if (en) "Bus ${first.line} arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}."
+                    else "${first.line}번, ${first.line}번 버스가 ${minutes}분 후 도착합니다."
                 }
             }
         }
@@ -154,10 +182,11 @@ object NavigationEventSpeech {
             val nextOnly = nextVehicleClause(event)
             return if (nextOnly == null) vehicle else "$vehicle $nextOnly"
         }
-        val walkTail = if (subway) {
-            "역까지는 걸어서 약 ${walk}분입니다."
-        } else {
-            "정류장까지는 걸어서 약 ${walk}분입니다."
+        val walkTail = when {
+            en && subway -> "About ${nomi.android.traffic.voice.EnglishSpeech.minutes(walk)} on foot to the station."
+            en -> "About ${nomi.android.traffic.voice.EnglishSpeech.minutes(walk)} on foot to the stop."
+            subway -> "역까지는 걸어서 약 ${walk}분입니다."
+            else -> "정류장까지는 걸어서 약 ${walk}분입니다."
         }
         val nextTail = nextVehicleClause(event)
         return if (nextTail == null) "$vehicle $walkTail" else "$vehicle $walkTail $nextTail"
@@ -185,16 +214,20 @@ object NavigationEventSpeech {
         oneMinuteAsSoon: Boolean,
     ): String? {
         if (isOneMinute(eta) && !oneMinuteAsSoon) return null
+        val en = nomi.android.traffic.voice.VoiceLang.english()
         val head = if (isSoonEta(eta) || (oneMinuteAsSoon && isOneMinute(eta))) {
-            "${line}번, ${line}번 버스, 곧 도착합니다."
+            if (en) "Bus $line is now approaching."
+            else "${line}번, ${line}번 버스, 곧 도착합니다."
         } else {
             val minutes = etaMinutesPattern.find(eta)?.groupValues?.get(1)?.toIntOrNull() ?: return null
             if (minutes < 1) return null
-            "${line}번, ${line}번 버스가 ${minutes}분 후 도착해요."
+            if (en) "Bus $line arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}."
+            else "${line}번, ${line}번 버스가 ${minutes}분 후 도착해요."
         }
         val status = occupancy?.trim().orEmpty()
         if (status.isEmpty()) return head
-        return "$head 버스 좌석은 ${status}입니다."
+        return if (en) "$head Seats: ${nomi.android.traffic.voice.EnglishSpeech.seats(status)}."
+        else "$head 버스 좌석은 ${status}입니다."
     }
 
     private fun isSoonEta(eta: String): Boolean = TransitSoonEta.matches(eta)
@@ -216,17 +249,29 @@ object NavigationEventSpeech {
         val current = arrivals.firstOrNull() ?: return null
         val subway = event.rawText == NaverMapsTransit.KIND_SUBWAY
         val next = NaverNextVehicle.afterSoonest(arrivals, current) ?: return null
+        val en = nomi.android.traffic.voice.VoiceLang.english()
+        val nextBound = if (subway) trainBoundAt(event.busInfo?.raw.orEmpty(), arrivals.indexOf(next)) else null
         if (isSoonEta(next.eta)) {
-            return if (subway) "다음 열차는 곧 도착합니다."
-            else "다음은 ${next.line}번, 곧 도착합니다."
+            val bound = nextBound
+            return when {
+                subway && en && bound.isNullOrBlank() -> "The next train is now approaching."
+                subway && en -> "The next train bound for ${boundName(bound!!)} is now approaching."
+                subway -> "다음 열차는 곧 도착합니다."
+                en -> "The next bus is ${next.line}. It is now approaching."
+                else -> "다음은 ${next.line}번, 곧 도착합니다."
+            }
         }
         val minutes = etaMinutesPattern.find(next.eta)?.groupValues?.get(1)?.toIntOrNull()
             ?: return null
         if (minutes < 1) return null
-        return if (subway) {
-            "다음 열차는 ${minutes}분 후 도착입니다."
-        } else {
-            "다음은 ${next.line}번, ${minutes}분 후 도착입니다."
+        return when {
+            subway && en && nextBound.isNullOrBlank() ->
+                "The next train arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}."
+            subway && en ->
+                "The next train bound for ${boundName(nextBound!!)} arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}."
+            subway -> "다음 열차는 ${minutes}분 후 도착입니다."
+            en -> "The next bus is ${next.line}. It arrives in ${nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)}."
+            else -> "다음은 ${next.line}번, ${minutes}분 후 도착입니다."
         }
     }
 
@@ -236,12 +281,21 @@ object NavigationEventSpeech {
         repeatCurrentMinutes: Boolean = false,
         bound: String? = null,
     ): String? {
-        if (isSoonEta(eta) || isOneMinute(eta)) return "${line}, 곧 도착합니다."
+        val en = nomi.android.traffic.voice.VoiceLang.english()
+        if (isSoonEta(eta) || isOneMinute(eta)) {
+            return if (en) {
+                approaching(line, bound)
+            } else {
+                "$line, 곧 도착합니다."
+            }
+        }
         val minutes = etaMinutesPattern.find(eta)?.groupValues?.get(1)?.toIntOrNull() ?: return null
         if (minutes < 1) return null
         val subject = subwayWaitSubject(line, bound)
-        // Naver wait speaks the rung, not the raw minute. 4분 with no 5분 is "5분".
         val spoken = if (repeatCurrentMinutes) ladderMinutes(minutes) else minutes
+        if (en) {
+            return arrivesIn(line, bound, spoken)
+        }
         if (repeatCurrentMinutes) {
             return "$subject ${spoken}분 후 도착합니다."
         }
@@ -258,8 +312,36 @@ object NavigationEventSpeech {
 
     /** First `오금행 (` in the 302 body is this train. No 행 → keep `3호선이`. */
     private fun currentTrainBound(event: NavigationEvent): String? =
-        TRAIN_BOUND_OPEN.find(event.busInfo?.raw.orEmpty())?.groupValues?.get(1)?.trim()
-            ?.takeIf { it.isNotEmpty() }
+        trainBoundAt(event.busInfo?.raw.orEmpty(), 0)
+
+    /** Board-order `오금행 (` / `수서행 (` heads. */
+    private fun trainBoundAt(raw: String, index: Int): String? {
+        if (index < 0) return null
+        return TRAIN_BOUND_OPEN.findAll(raw)
+            .map { it.groupValues[1].trim() }
+            .filter { it.isNotEmpty() }
+            .toList()
+            .getOrNull(index)
+    }
+
+    private fun lineName(line: String): String =
+        nomi.android.traffic.voice.EnglishSpeech.line(line)
+
+    private fun boundName(bound: String): String =
+        nomi.android.traffic.voice.EnglishSpeech.bound(bound)
+
+    private fun approaching(line: String, bound: String?): String {
+        val headsign = bound?.trim().orEmpty()
+        return if (headsign.isEmpty()) "The ${lineName(line)} train is now approaching."
+        else "The train bound for ${boundName(headsign)} is now approaching."
+    }
+
+    private fun arrivesIn(line: String, bound: String?, minutes: Int): String {
+        val headsign = bound?.trim().orEmpty()
+        val whenText = nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)
+        return if (headsign.isEmpty()) "The ${lineName(line)} train arrives in $whenText."
+        else "The train bound for ${boundName(headsign)} arrives in $whenText."
+    }
 
     private fun subwayWaitSubject(line: String, bound: String?): String {
         val headsign = bound?.trim().orEmpty()
@@ -276,7 +358,11 @@ object NavigationEventSpeech {
         val cars = FAST_ALIGHT_CARS.find(event.busInfo?.raw.orEmpty())?.groupValues?.get(1)?.trim()
             .orEmpty()
         if (cars.isEmpty()) return head
-        return "$head 빠른 하차는 ${cars}번입니다."
+        return if (nomi.android.traffic.voice.VoiceLang.english()) {
+            "$head Get off in car $cars."
+        } else {
+            "$head 빠른 하차는 ${cars}번입니다."
+        }
     }
 
     private fun googleBoardDirectionLine(event: NavigationEvent): String? {
@@ -285,6 +371,10 @@ object NavigationEventSpeech {
         val line = event.title.trim()
         val direction = event.landmark?.trim().orEmpty()
         if (line.isEmpty() || !direction.endsWith("방면")) return null
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val place = nomi.android.traffic.voice.EnglishSpeech.station(direction.removeSuffix("방면"))
+            return "This train is bound for $place."
+        }
         return "${line}입니다. ${direction}입니다."
     }
 
@@ -301,6 +391,9 @@ object NavigationEventSpeech {
         } else {
             "역"
         }
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            return "The next stop is ${nomi.android.traffic.voice.EnglishSpeech.station(stop)}."
+        }
         return "다음 ${place}은 ${stop}입니다. 내릴 준비하세요."
     }
 
@@ -310,9 +403,17 @@ object NavigationEventSpeech {
         return when (event.action) {
             GoogleMapsTransit.PREPARE_ALIGHT_ACTION -> {
                 if (stop.isEmpty()) null
-                else "다음은 ${stop}입니다. 하차 준비하세요."
+                else if (nomi.android.traffic.voice.VoiceLang.english()) {
+                    "The next stop is ${nomi.android.traffic.voice.EnglishSpeech.station(stop)}."
+                } else {
+                    "다음은 ${stop}입니다. 하차 준비하세요."
+                }
             }
             GoogleMapsTransit.ALIGHT_ACTION -> when {
+                nomi.android.traffic.voice.VoiceLang.english() && stop.isNotEmpty() ->
+                    "This stop is ${nomi.android.traffic.voice.EnglishSpeech.station(stop)}."
+                nomi.android.traffic.voice.VoiceLang.english() ->
+                    "This stop."
                 stop.isNotEmpty() && event.rawText == GoogleMapsTransit.KIND_SUBWAY ->
                     "이번 역은 ${stop}입니다. 이번 역에서 하차하세요."
                 stop.isNotEmpty() ->
@@ -332,9 +433,16 @@ object NavigationEventSpeech {
         if (cars.isEmpty()) return null
         val board = event.title.trim()
         val head = if (board.endsWith("승차")) "$board " else ""
+        val place = direction.removeSuffix("방면").trim()
+        val en = nomi.android.traffic.voice.VoiceLang.english()
+        val bound = nomi.android.traffic.voice.EnglishSpeech.bound(place)
         return when (event.action) {
-            NaverMapsTransit.QUICK_EXIT -> "${head}${direction}입니다. 빠른 하차는 ${cars}입니다."
-            NaverMapsTransit.QUICK_TRANSFER -> "${head}${direction}입니다. 빠른 환승은 ${cars}입니다."
+            NaverMapsTransit.QUICK_EXIT ->
+                if (en) "This train is bound for $bound. Get off in car $cars."
+                else "${head}${direction}입니다. 빠른 하차는 ${cars}입니다."
+            NaverMapsTransit.QUICK_TRANSFER ->
+                if (en) "This train is bound for $bound. Transfer in car $cars."
+                else "${head}${direction}입니다. 빠른 환승은 ${cars}입니다."
             else -> null
         }
     }
@@ -356,7 +464,12 @@ object NavigationEventSpeech {
         val bound = TRAIN_BOUND.find(event.busInfo?.raw.orEmpty())?.groupValues?.get(1)?.trim()
             ?: event.landmark?.trim()?.takeIf { it.endsWith("행") && !it.endsWith("방면") }
             ?: return null
-        return "${line} ${bound} 열차가 ${minutes}분, ${minutes}분 후 도착합니다. 빠른 하차는 ${cars}번입니다."
+        return if (nomi.android.traffic.voice.VoiceLang.english()) {
+            val whenText = nomi.android.traffic.voice.EnglishSpeech.minutes(minutes)
+            "The train bound for ${boundName(bound)} arrives in $whenText. Get off in car $cars."
+        } else {
+            "${line} ${bound} 열차가 ${minutes}분, ${minutes}분 후 도착합니다. 빠른 하차는 ${cars}번입니다."
+        }
     }
 
     private fun spokenCars(raw: String): String =
@@ -366,6 +479,13 @@ object NavigationEventSpeech {
         val match = passagePattern.find(action.trim()) ?: return null
         val number = match.groupValues[1]
         val verb = match.groupValues[2]
+        if (nomi.android.traffic.voice.VoiceLang.english()) {
+            return when (verb) {
+                "들어가기" -> "Enter through exit $number."
+                "나가기" -> "Exit through exit $number."
+                else -> null
+            }
+        }
         return when (verb) {
             "들어가기" -> "${number}번 출구를 통해 들어가세요."
             "나가기" -> "${number}번 출구를 통해 나가세요."

@@ -2,6 +2,11 @@ package nomi.android.traffic
 
 import android.accessibilityservice.AccessibilityService
 import nomi.android.traffic.api.google.brief.GoogleStartBriefShadow
+import nomi.android.traffic.api.google.direction.GoogleDirectionShadow
+import nomi.android.traffic.api.google.next.GoogleNextShadow
+import nomi.android.traffic.api.google.passage.GooglePassageShadow
+import nomi.android.traffic.api.google.seat.GoogleSeatShadow
+import nomi.android.traffic.api.google.startack.GoogleStartAckShadow
 import nomi.android.traffic.api.google.transfer.GoogleTransferShadow
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
 import android.util.Log
@@ -53,7 +58,27 @@ class GoogleTransitAccessibilityService : AccessibilityService() {
             } catch (_: Throwable) {
             }
             try {
+                GoogleStartAckShadow.onScreen(live)
+            } catch (_: Throwable) {
+            }
+            try {
                 GoogleStartBriefShadow.onScreen(tree, live, now)
+            } catch (_: Throwable) {
+            }
+            try {
+                GoogleDirectionShadow.onScreen(blobs, live)
+            } catch (_: Throwable) {
+            }
+            try {
+                GooglePassageShadow.onScreen(blobs, live)
+            } catch (_: Throwable) {
+            }
+            try {
+                GoogleNextShadow.onScreen(blobs, live, now)
+            } catch (_: Throwable) {
+            }
+            try {
+                GoogleSeatShadow.onScreen(blobs, live)
             } catch (_: Throwable) {
             }
             try {
@@ -79,7 +104,27 @@ class GoogleTransitAccessibilityService : AccessibilityService() {
         NavigationEventVoice.prepare(this)
         GoogleRideObservationLog.attach(filesDir)
         try {
+            GoogleStartAckShadow.attach(filesDir)
+        } catch (_: Throwable) {
+        }
+        try {
             GoogleStartBriefShadow.attach(filesDir)
+        } catch (_: Throwable) {
+        }
+        try {
+            GoogleDirectionShadow.attach(filesDir)
+        } catch (_: Throwable) {
+        }
+        try {
+            GooglePassageShadow.attach(filesDir)
+        } catch (_: Throwable) {
+        }
+        try {
+            GoogleNextShadow.attach(filesDir)
+        } catch (_: Throwable) {
+        }
+        try {
+            GoogleSeatShadow.attach(filesDir)
         } catch (_: Throwable) {
         }
         Log.i(GoogleMapsTransit.TAG, "service connected")

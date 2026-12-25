@@ -1,21 +1,20 @@
 package nomi.android.traffic.api.bangmyeon
 
+import nomi.android.traffic.NaverNearBoardNotice
 import nomi.android.traffic.NavigationEventVoice
 
 /**
- * Host for [NaverDirectionConfirm]. One speech per live guidance. Speaks only
- * through [NavigationEventVoice.playDirectionConfirm] — no NavigationEvent,
- * no gate, no ladder.
+ * Host for [NaverDirectionConfirm]. Speaks through
+ * [NavigationEventVoice.playDirectionConfirm] only — no NavigationEvent,
+ * gate, or ladder.
  *
- * The cue may arrive on screen or in a Naver notification, and the 방면 may
- * only be on the screen, so a cue waits [CUE_WAIT_MS] for a 방면 to show.
+ * One speech per place name per live guidance (a multi-leg ride may board
+ * more than one subway). Speaks only at the boarding stop (`승차역 부근` /
+ * `열차 승차` sheet), not during the walk-to-station preview.
  */
 object NaverDirectionConfirmShadow {
 
-    const val CUE_WAIT_MS = 60_000L
-
-    private var spokenThisLive = false
-    private var cueAtMs = 0L
+    private val spokenPlaces = linkedSetOf<String>()
 
     internal var say: (String) -> Unit = NavigationEventVoice::playDirectionConfirm
 
@@ -34,28 +33,20 @@ object NaverDirectionConfirmShadow {
 
     @Synchronized
     private fun handle(blobs: List<String>, source: String, nowMs: Long) {
-        if (spokenThisLive) return
-        if (NaverDirectionConfirm.hasCue(blobs)) {
-            if (cueAtMs == 0L) NaverDirectionConfirmDebug.emit("cue_seen source=$source")
-            cueAtMs = nowMs
-        }
-        if (cueAtMs == 0L) return
-        if (nowMs - cueAtMs > CUE_WAIT_MS) {
-            NaverDirectionConfirmDebug.emit("cue_expired source=$source")
-            cueAtMs = 0L
-            return
-        }
+        if (blobs.isEmpty()) return
+        val nearBoardSeen = NaverNearBoardNotice.hasSeen()
+        if (!NaverDirectionConfirm.hasCue(blobs, nearBoardSeen)) return
         val place = NaverDirectionConfirm.placeOf(blobs) ?: return
-        spokenThisLive = true
-        cueAtMs = 0L
+        if (!spokenPlaces.add(place)) return
         val text = NaverDirectionConfirm.line(place)
-        NaverDirectionConfirmDebug.emit("speak source=$source text=$text")
+        NaverDirectionConfirmDebug.emit(
+            "speak source=$source place=$place nearBoard=$nearBoardSeen text=$text now=$nowMs",
+        )
         say(text)
     }
 
     @Synchronized
     fun reset() {
-        spokenThisLive = false
-        cueAtMs = 0L
+        spokenPlaces.clear()
     }
 }

@@ -24,6 +24,7 @@ import nomi.android.traffic.RouteCardAccess
 import nomi.android.traffic.RouteCardAdapter
 import nomi.android.traffic.RouteCardMapLaunch
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
+import nomi.android.traffic.voice.VoiceLang
 
 class MainActivity : AppCompatActivity() {
 
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        VoiceLang.attach(this)
         a11yDialogSkipped = false
         onBackPressedDispatcher.addCallback(this, consentBack)
         render()
@@ -56,6 +58,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        VoiceLang.attach(this)
         render()
         if (a11yOpened) {
             a11yOpened = false
@@ -123,10 +126,46 @@ class MainActivity : AppCompatActivity() {
                 consentBack.isEnabled = true
                 render()
             }
+            findViewById<Button>(R.id.homeVoiceLang).setOnClickListener { pickVoiceLang() }
         }
         findViewById<View>(R.id.homeA11yEnable).visibility =
             if (A11yConsent.isDeclined(this)) View.VISIBLE else View.GONE
+        bindVoiceLangButton()
         reloadRouteCards()
+    }
+
+    private fun bindVoiceLangButton() {
+        val button = findViewById<Button>(R.id.homeVoiceLang) ?: return
+        val label = when (VoiceLang.mode(this)) {
+            VoiceLang.Mode.SYSTEM -> getString(R.string.voice_lang_system)
+            VoiceLang.Mode.KOREAN -> getString(R.string.voice_lang_korean)
+            VoiceLang.Mode.ENGLISH -> getString(R.string.voice_lang_english)
+        }
+        button.text = getString(R.string.voice_lang_button, label)
+        button.setOnClickListener { pickVoiceLang() }
+    }
+
+    private fun pickVoiceLang() {
+        val modes = arrayOf(
+            VoiceLang.Mode.SYSTEM,
+            VoiceLang.Mode.KOREAN,
+            VoiceLang.Mode.ENGLISH,
+        )
+        val labels = arrayOf(
+            getString(R.string.voice_lang_system),
+            getString(R.string.voice_lang_korean),
+            getString(R.string.voice_lang_english),
+        )
+        val checked = modes.indexOf(VoiceLang.mode(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.voice_lang_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                VoiceLang.setMode(this, modes[which])
+                bindVoiceLangButton()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** Settings are opened only from screens reached after 동의합니다. */

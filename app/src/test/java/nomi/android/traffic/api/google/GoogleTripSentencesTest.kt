@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.api.google.alight.GoogleAlight
 import nomi.android.traffic.api.google.board.GoogleBoard
 import nomi.android.traffic.api.google.brief.GoogleStartBrief
@@ -28,6 +30,7 @@ class GoogleTripSentencesTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         GoogleStartBrief.resetForTest()
         GoogleWalk.resetForTest()
         GoogleBoard.resetForTest()
@@ -94,6 +97,12 @@ class GoogleTripSentencesTest {
         post("저동중고교까지 이동", "정류장 2개 · 2분", at(17, 42))
         post("저동중고교에서 하차", "정류장 1개 · 1분 · 999(으)로 환승 · 오후 5:56", at(17, 43))
         post("저동중고교에서 하차", "다음 경유지 · 1분 · 999(으)로 환승 · 오후 5:56", at(17, 44))
+        post("저동중고교에서 하차", "다음 경유지 · 0분 · 999(으)로 환승 · 오후 5:56", at(17, 45))
+        post("999(으)로 환승", "풍산역 · 오후 5:56 출발", at(17, 45, 10))
+        post("999 탑승", "풍산역 · 오후 5:56 출발", at(17, 46))
+        tick(at(17, 51, 10))
+        tick(at(17, 54, 10))
+        tick(at(17, 55, 10))
 
         assertEquals(
             listOf(
@@ -103,11 +112,34 @@ class GoogleTripSentencesTest {
                 "81번, 81번 버스가 5분 후 도착해요.",
                 "81번, 81번 버스가 2분 후 도착해요.",
                 "81번, 81번 버스, 곧 도착합니다.",
+                "81번 버스에 탑승하세요.",
                 "저동중고교까지 정류장 5개, 4분 남았습니다.",
                 "다음 정류장 저동중고교에서 하차 준비하세요.",
                 "다음 정류장 저동중고교에서 내리세요.",
-                "이번 정류장 저동중고교에서 하차하세요.",
                 "다음 버스는 999번입니다. 12분 후 도착합니다.",
+                "이번 정류장 저동중고교에서 하차하세요.",
+                "999번 버스에 탑승하세요.",
+                "999번, 999번 버스가 5분 후 도착해요.",
+                "999번, 999번 버스가 2분 후 도착해요.",
+                "999번, 999번 버스, 곧 도착합니다.",
+            ),
+            said,
+        )
+    }
+
+    @Test
+    fun `skipped remaining one still says next stop then this stop`() {
+        post("저동중고교까지 이동", "정류장 3개 · 3분", at(17, 40))
+        post("저동중고교에서 하차", "정류장 2개 · 2분 · 999(으)로 환승 · 오후 5:56", at(17, 42))
+        post("저동중고교에서 하차", "다음 경유지 · 1분 · 999(으)로 환승 · 오후 5:56", at(17, 44))
+        post("999(으)로 환승", "풍산역 · 오후 5:56 출발", at(17, 45))
+        assertEquals(
+            listOf(
+                "저동중고교까지 정류장 3개, 3분 남았습니다.",
+                "다음 정류장 저동중고교에서 하차 준비하세요.",
+                "다음 정류장 저동중고교에서 내리세요.",
+                "다음 버스는 999번입니다. 12분 후 도착합니다.",
+                "이번 정류장 저동중고교에서 하차하세요.",
             ),
             said,
         )

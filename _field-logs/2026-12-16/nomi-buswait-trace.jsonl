@@ -1,0 +1,56 @@
+{"ts":1797385973062,"src":"sheet","stop":null,"pin":[],"seed":[],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797395769918,"src":"sheet","stop":null,"pin":["M7412"],"seed":["M7412"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797395775799,"src":"notification","stop":"일산동부경찰서(중)","pin":["M7412"],"seed":["M7412"],"prev":"","tgt":"M7412:6분","sw":false,"stage":10,"sil":null,"skip":[],"path":"INITIAL","seen":[{"line":"M7412","eta":"6분"}]}
+{"ts":1797395775925,"src":"notification","stop":"일산동부경찰서(중)","pin":["M7412"],"seed":["M7412"],"prev":"M7412:6분","tgt":"M7412:6분","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"M7412","eta":"6분"}]}
+{"ts":1797395797243,"src":"notification","stop":"일산동부경찰서(중)","pin":["M7412"],"seed":["M7412"],"prev":"M7412:6분","tgt":"M7412:6분","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"M7412","eta":"6분"}]}
+{"ts":1797395835194,"src":"sheet","stop":null,"pin":["M7412"],"seed":["M7412"],"prev":"M7412:6분","tgt":"M7412:6분","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396127789,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396137854,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396148016,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396158026,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396168047,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396178066,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396188090,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396198150,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797396208201,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797398448950,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797398752278,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797398847949,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399082294,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399093444,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399516789,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399526826,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399590552,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399600615,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399610772,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399620999,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399638559,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797399648789,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400025430,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400035464,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400045500,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400055513,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400065593,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400075603,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400085636,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400095653,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400236519,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400246522,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400256527,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400279900,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400290012,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":null,"skip":[],"path":null,"seen":[]}
+{"ts":1797400293270,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797400303293,"src":"sheet","stop":null,"pin":["Bus"],"seed":["Bus"],"prev":"","tgt":"","sw":false,"stage":null,"sil":"NO_PINNED_ROWS","skip":[],"path":"HOLD_NO_PINNED_ROWS","seen":[]}
+{"ts":1797400312399,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"","tgt":"421:4분","sw":false,"stage":5,"sil":null,"skip":[10],"path":"INITIAL","seen":[{"line":"421","eta":"4분"},{"line":"421","eta":"8분"}]}
+{"ts":1797400312489,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:4분","tgt":"421:4분","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"4분"},{"line":"421","eta":"8분"}]}
+{"ts":1797400325489,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:4분","tgt":"421:3분","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"3분"},{"line":"421","eta":"7분"}]}
+{"ts":1797400340836,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:3분","tgt":"421:2분","sw":false,"stage":null,"sil":"STAGE_COOLDOWN","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"2분"},{"line":"421","eta":"7분"}]}
+{"ts":1797400355729,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:2분","tgt":"421:2분","sw":false,"stage":null,"sil":"STAGE_COOLDOWN","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"2분"},{"line":"421","eta":"6분"}]}
+{"ts":1797400370851,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:2분","tgt":"421:1분","sw":false,"stage":1,"sil":null,"skip":[2],"path":"KEEP_SAME","seen":[{"line":"421","eta":"1분"},{"line":"421","eta":"4분"}]}
+{"ts":1797400388114,"src":"notification","stop":"신사역","pin":["421"],"seed":["421"],"prev":"421:1분","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400400142,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400431839,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400464711,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400479780,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400499738,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:곧 도착","sw":false,"stage":null,"sil":"STAGE_ALREADY","skip":[],"path":"KEEP_SAME","seen":[{"line":"421","eta":"곧 도착"},{"line":"421","eta":"4분"}]}
+{"ts":1797400519472,"src":"notification","stop":null,"pin":["421"],"seed":["421"],"prev":"421:곧 도착","tgt":"421:4분","sw":true,"stage":5,"sil":null,"skip":[10],"path":"NO_SAME_VEHICLE","seen":[{"line":"421","eta":"4분"},{"line":"421","eta":"16분"}]}

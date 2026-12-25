@@ -28,7 +28,14 @@ object GoogleCountdownShadow {
 
     fun tick(step: GoogleStep) {
         speak(GoogleCountdown.onStep(step, System.currentTimeMillis()))
-        if (step is GoogleStep.Wait) log.emit("watch line=${step.line} depart=${step.depart}")
+        when (step) {
+            is GoogleStep.Wait -> log.emit("watch line=${step.line} depart=${step.depart}")
+            is GoogleStep.TransferWait -> log.emit("watch transfer line=${step.line} depart=${step.depart}")
+            is GoogleStep.Board -> if (GoogleCountdown.active) {
+                log.emit("watch board line=${step.line} depart=${step.depart}")
+            }
+            else -> Unit
+        }
         handler.removeCallbacks(ticker)
         if (GoogleCountdown.active) handler.postDelayed(ticker, TICK_MS)
     }

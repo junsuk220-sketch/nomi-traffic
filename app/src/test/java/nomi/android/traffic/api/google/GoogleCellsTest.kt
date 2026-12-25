@@ -1,5 +1,7 @@
 package nomi.android.traffic.api.google
 
+import nomi.android.traffic.voice.VoiceLang
+
 import nomi.android.traffic.api.google.board.GoogleBoard
 import nomi.android.traffic.api.google.brief.GoogleStartBrief
 import nomi.android.traffic.api.google.read.GoogleSay
@@ -34,6 +36,7 @@ class GoogleCellsTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         GoogleStartBrief.resetForTest()
         GoogleWalk.resetForTest()
         GoogleBoard.resetForTest()
@@ -89,8 +92,10 @@ class GoogleCellsTest {
     }
 
     @Test
-    fun `board stays silent`() {
-        assertEquals(emptyList<String>(), run(GoogleBoard::onStep))
+    fun `board speaks once for the same line and stop`() {
+        val board = steps()[3]
+        assertEquals("81번 버스에 탑승하세요.", GoogleBoard.onStep(board))
+        assertNull(GoogleBoard.onStep(board))
     }
 
     @Test
@@ -106,6 +111,32 @@ class GoogleCellsTest {
         )!!
         assertEquals("다음 정류장 저동중고교에서 내리세요.", GoogleRide.onStep(one))
         assertNull(GoogleRide.onStep(one))
+    }
+
+    @Test
+    fun `ride says next stop when google skips remaining one and writes next stop`() {
+        run(GoogleRide::onStep)
+        val next = GoogleStepReader.read(
+            "저동중고교에서 하차", "다음 경유지 · 1분 · 999(으)로 환승 · 오후 5:56", arrive,
+        )!!
+        assertEquals("다음 정류장 저동중고교에서 내리세요.", GoogleRide.onStep(next))
+        assertNull(GoogleRide.onStep(next))
+        val here = GoogleStepReader.read(
+            "저동중고교에서 하차", "다음 경유지 · 0분 · 999(으)로 환승 · 오후 5:56", arrive,
+        )!!
+        assertNull(GoogleRide.onStep(here))
+    }
+
+    @Test
+    fun `reader keeps transfer and arrival titles`() {
+        assertEquals(
+            GoogleStep.TransferWait("9711", "일산동부경찰서", "오후 6:13", "오후 6:48"),
+            GoogleStepReader.read("9711(으)로 환승", "일산동부경찰서 · 오후 6:13 출발", "오후 6:48 도착"),
+        )
+        assertEquals(
+            GoogleStep.Arrived("우림보보카운티2 개방화장실", null),
+            GoogleStepReader.read("도착", "우림보보카운티2 개방화장실", null),
+        )
     }
 
     @Test

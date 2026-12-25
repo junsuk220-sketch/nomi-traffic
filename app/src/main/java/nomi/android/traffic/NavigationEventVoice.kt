@@ -37,6 +37,7 @@ object NavigationEventVoice {
 
     fun prepare(context: Context) {
         appContext = context.applicationContext
+        nomi.android.traffic.voice.VoiceLang.attach(context.applicationContext)
         BusWaitFieldTrace.attach(context.applicationContext.filesDir)
         speaker(context)
         ensureScreenWatch(context.applicationContext)
@@ -82,8 +83,8 @@ object NavigationEventVoice {
     }
 
     /**
-     * NaverDirectionConfirm host only. One sentence after Naver's
-     * "방면정보를 확인하세요" — no trip-start, ladder, or transfer state.
+     * NaverDirectionConfirm host only. One boarding-direction sentence at
+     * 승차역 부근 — no trip-start, ladder, or transfer state.
      */
     fun playDirectionConfirm(text: String) {
         val context = appContext ?: return

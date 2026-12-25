@@ -1,14 +1,18 @@
 package nomi.android.traffic.api.google.countdown
 
+import nomi.android.traffic.api.google.read.GoogleClock
+import nomi.android.traffic.api.google.read.GoogleLines
 import nomi.android.traffic.api.google.read.GoogleSay
 import nomi.android.traffic.api.google.read.GoogleStep
-import java.util.Calendar
 
 /**
  * 10 / 5 / 2 / 곧 while waiting. Minutes are Google's own departure clock
- * ("모모월드 · 오후 10:33 출발") minus now. Rungs already passed when the wait
- * is first seen stay silent, so the start briefing is not repeated.
- * Boarding or riding stops the count.
+ * ("모모월드 · 오후 10:33 출발") minus now. Rungs already passed when a wait
+ * notification is first seen stay silent, so the start briefing is not repeated.
+ * After getting off, Google may skip "노선을 이용하세요" and show "환승" or
+ * "탑승" instead. That clock starts the same ladder, and the current rung is
+ * spoken because no wait briefing covered this bus.
+ * Boarding after a wait stops the count. Riding or this-stop alighting stops it.
  */
 object GoogleCountdown {
 
@@ -18,6 +22,9 @@ object GoogleCountdown {
     private var line = ""
     private var departAt = 0L
     private val passed = HashSet<Int>()
+    private var afterWait = false
+    private var riding = false
+    private var leftVehicle = false
 
     val active: Boolean
         @Synchronized get() = key != null
@@ -26,22 +33,43 @@ object GoogleCountdown {
     fun onStep(step: GoogleStep, nowMillis: Long): String? {
         when (step) {
             is GoogleStep.Wait -> {
-                val clock = step.depart ?: return null
-                val at = clockMillis(clock, nowMillis) ?: return null
-                val next = "${step.line}|${step.stop.orEmpty()}"
-                if (next != key) {
-                    key = next
-                    line = step.line
-                    passed.clear()
-                    departAt = at
-                    minutesLeft(nowMillis)?.let { left -> rungs.filter { it >= left }.forEach { passed.add(it) } }
+                riding = false
+                leftVehicle = false
+                afterWait = true
+                return openWait(step.line, step.stop, step.depart, nowMillis)
+            }
+            is GoogleStep.TransferWait -> {
+                riding = false
+                afterWait = false
+                return openTransfer(step.line, step.stop, step.depart, nowMillis)
+            }
+            is GoogleStep.Board -> {
+                if (afterWait && !leftVehicle) {
+                    stopCount()
                     return null
                 }
-                departAt = at
-                return onTick(nowMillis)
+                if (riding && !leftVehicle) return null
+                riding = false
+                afterWait = false
+                leftVehicle = false
+                return openTransfer(step.line, step.stop, step.depart, nowMillis)
             }
-            is GoogleStep.Board, is GoogleStep.Ride, is GoogleStep.Alight -> {
-                stop()
+            is GoogleStep.Ride -> {
+                riding = true
+                leftVehicle = false
+                afterWait = false
+                stopCount()
+                return null
+            }
+            is GoogleStep.Alight -> {
+                riding = true
+                leftVehicle = true
+                afterWait = false
+                stopCount()
+                return null
+            }
+            is GoogleStep.Arrived -> {
+                stopCount()
                 return null
             }
             is GoogleStep.Walk -> return null
@@ -53,7 +81,7 @@ object GoogleCountdown {
         if (key == null) return null
         val left = minutesLeft(nowMillis) ?: return null
         if (left < -2) {
-            stop()
+            stopCount()
             return null
         }
         val rung = rungs.lastOrNull { left <= it } ?: return null
@@ -61,28 +89,72 @@ object GoogleCountdown {
         rungs.filter { it >= rung }.forEach { passed.add(it) }
         val named = GoogleSay.line(line)
         val minutes = maxOf(left, 1)
-        if (named.endsWith("선")) {
-            return if (rung == 1) "$named, 곧 도착합니다."
-            else "${trainSubject(named)} ${minutes}분 후 도착합니다."
+        if (named.endsWith("선") || named.contains("Line", ignoreCase = true) || named.contains("호선")) {
+            return if (rung == 1) GoogleLines.trainSoon(named)
+            else GoogleLines.trainInMinutes(named, minutes)
         }
         val bus = if (named.endsWith("번")) named else "${named}번"
-        return if (rung == 1) "$bus, $bus 버스, 곧 도착합니다."
-        else "$bus, $bus 버스가 ${minutes}분 후 도착해요."
+        return if (rung == 1) GoogleLines.busSoon(bus)
+        else GoogleLines.busInMinutes(bus, minutes)
     }
 
     @Synchronized
-    fun reset() = stop()
+    fun reset() {
+        stopCount()
+        afterWait = false
+        riding = false
+        leftVehicle = false
+    }
 
-    private fun stop() {
+    private fun openWait(line: String, stop: String?, depart: String?, nowMillis: Long): String? {
+        val clock = depart ?: return null
+        val at = clockMillis(clock, nowMillis) ?: return null
+        val next = "$line|${stop.orEmpty()}"
+        if (next != key) {
+            key = next
+            this.line = line
+            passed.clear()
+            departAt = at
+            minutesLeft(nowMillis)?.let { left -> rungs.filter { it >= left }.forEach { passed.add(it) } }
+            return null
+        }
+        followClock(at, nowMillis, reopen = false)
+        return onTick(nowMillis)
+    }
+
+    private fun openTransfer(line: String, stop: String?, depart: String?, nowMillis: Long): String? {
+        val clock = depart ?: return null
+        val at = clockMillis(clock, nowMillis) ?: return null
+        val next = "$line|${stop.orEmpty()}"
+        if (next != key) {
+            key = next
+            this.line = line
+            passed.clear()
+            departAt = at
+            minutesLeft(nowMillis)?.let { left -> rungs.filter { it > left }.forEach { passed.add(it) } }
+            return onTick(nowMillis)
+        }
+        val missed = nowMillis > departAt && at > departAt + 60_000L
+        followClock(at, nowMillis, reopen = missed)
+        return onTick(nowMillis)
+    }
+
+    private fun followClock(at: Long, nowMillis: Long, reopen: Boolean) {
+        if (reopen) {
+            passed.clear()
+            departAt = at
+            minutesLeft(nowMillis)?.let { left -> rungs.filter { it > left }.forEach { passed.add(it) } }
+            return
+        }
+        departAt = at
+    }
+
+    private fun stopCount() {
         key = null
         line = ""
         departAt = 0L
         passed.clear()
     }
-
-    /** `3호선이` / `경의중앙선이`. Same particle as the Naver wait sentence. */
-    private fun trainSubject(line: String): String =
-        if (line.endsWith("선") || line.endsWith("호선")) "${line}이" else "${line}가"
 
     private fun minutesLeft(nowMillis: Long): Int? {
         if (departAt <= 0L) return null
@@ -90,19 +162,8 @@ object GoogleCountdown {
         return if (delta >= 0) ((delta + 59_999L) / 60_000L).toInt() else -((-delta) / 60_000L).toInt()
     }
 
-    private fun clockMillis(raw: String, nowMillis: Long): Long? {
-        val m = Regex("""(오전|오후)\s*(\d{1,2}):(\d{2})""").find(raw) ?: return null
-        val hour24 = m.groupValues[2].toInt() % 12 + if (m.groupValues[1] == "오후") 12 else 0
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = nowMillis
-            set(Calendar.HOUR_OF_DAY, hour24)
-            set(Calendar.MINUTE, m.groupValues[3].toInt())
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (cal.timeInMillis < nowMillis - 12 * 3_600_000L) cal.add(Calendar.DAY_OF_YEAR, 1)
-        return cal.timeInMillis
-    }
+    private fun clockMillis(raw: String, nowMillis: Long): Long? =
+        GoogleClock.millis(raw, nowMillis)
 
     internal fun resetForTest() = reset()
 }

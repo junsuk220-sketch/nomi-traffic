@@ -1,8 +1,9 @@
 package nomi.android.traffic.api.google.transfer
 
+import nomi.android.traffic.api.google.read.GoogleClock
+import nomi.android.traffic.api.google.read.GoogleLines
 import nomi.android.traffic.api.google.read.GoogleSay
 import nomi.android.traffic.api.google.read.GoogleStep
-import java.util.Calendar
 
 /**
  * Speaks once when Google writes "다음 경유지" and names the next line.
@@ -51,28 +52,22 @@ object GoogleTransfer {
             ?.let { minutesUntil(it.clock, nowMillis) }
             ?.takeIf { it >= 1 }
         val noticeMinutes = step.nextClock?.let { minutesUntil(it, nowMillis) }?.takeIf { it >= 1 }
-        val whenPart = when {
-            screenMinutes != null -> " ${screenMinutes}분 후 도착합니다.".also { lastSource = "screen" }
-            noticeMinutes != null -> " ${noticeMinutes}분 후 도착합니다.".also { lastSource = "notice" }
-            else -> " 도착 시간은 휴대폰 화면에서 확인해 주세요.".also { lastSource = "none" }
+        val minutes = when {
+            screenMinutes != null -> screenMinutes.also { lastSource = "screen" }
+            noticeMinutes != null -> noticeMinutes.also { lastSource = "notice" }
+            else -> null.also { lastSource = "none" }
         }
-        val vehicle = if (next.any { it.isDigit() }) "버스" else "열차"
-        return "다음 ${vehicle}는 ${GoogleSay.line(next)}입니다.$whenPart"
+        return GoogleLines.transfer(
+            bus = next.any { it.isDigit() },
+            line = GoogleSay.line(next),
+            minutes = minutes,
+        )
     }
 
     /** Google's clock minus now, rounded up to the next minute. */
     private fun minutesUntil(raw: String, nowMillis: Long): Int? {
-        val match = Regex("""(오전|오후)\s*(\d{1,2}):(\d{2})""").find(raw) ?: return null
-        val hour24 = match.groupValues[2].toInt() % 12 + if (match.groupValues[1] == "오후") 12 else 0
-        val target = Calendar.getInstance().apply {
-            timeInMillis = nowMillis
-            set(Calendar.HOUR_OF_DAY, hour24)
-            set(Calendar.MINUTE, match.groupValues[3].toInt())
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (target.timeInMillis < nowMillis - 12 * 3_600_000L) target.add(Calendar.DAY_OF_YEAR, 1)
-        val delta = target.timeInMillis - nowMillis
+        val at = GoogleClock.millis(raw, nowMillis) ?: return null
+        val delta = at - nowMillis
         return if (delta >= 0) ((delta + 59_999L) / 60_000L).toInt() else -((-delta) / 60_000L).toInt()
     }
 
