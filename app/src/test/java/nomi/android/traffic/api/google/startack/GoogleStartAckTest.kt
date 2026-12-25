@@ -4,6 +4,7 @@ import nomi.android.traffic.api.google.read.GoogleLines
 import nomi.android.traffic.voice.VoiceLang
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
@@ -11,6 +12,12 @@ class GoogleStartAckTest {
 
     @Before
     fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
+        GoogleStartAck.resetForTest()
+    }
+
+    @After
+    fun tearDown() {
         VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         GoogleStartAck.resetForTest()
     }

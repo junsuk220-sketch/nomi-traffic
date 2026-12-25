@@ -1,5 +1,6 @@
 package nomi.android.traffic.api.google.alight
 
+import nomi.android.traffic.voice.EnglishSpeech
 import nomi.android.traffic.voice.VoiceLang
 
 import nomi.android.traffic.api.google.prepare.GooglePrepare
@@ -73,10 +74,21 @@ class GoogleAlightTest {
     }
 
     @Test
-    fun `prepare cell still owns two stops`() {
+    fun `two stops stays silent in prepare`() {
         val two = alight("정류장 2개 · 2분 · 999(으)로 환승 · 오후 8:56")
         assertNull(GoogleAlight.onStep(two))
-        assertEquals("다음 정류장 저동초교삼거리에서 하차 준비하세요.", GooglePrepare.onStep(two))
+        assertNull(GooglePrepare.onStep(two))
+    }
+
+    @Test
+    fun `english this stop tells the rider to get off here`() {
+        VoiceLang.forceForTest(VoiceLang.Mode.ENGLISH)
+        assertNull(GoogleAlight.onStep(alight("다음 경유지 · 1분")))
+        val arrived = GoogleStepReader.read("도착", "우림보보카운티2 개방화장실", null)!!
+        assertEquals(
+            "This stop is ${EnglishSpeech.station("저동초교삼거리")}. Please get off here.",
+            GoogleAlight.onStep(arrived),
+        )
     }
 
     @Test

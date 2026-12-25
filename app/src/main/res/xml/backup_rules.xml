@@ -35,6 +35,7 @@
     <exclude domain="file" path="nomi-google-next.log" />
     <exclude domain="file" path="nomi-google-seat.log" />
     <exclude domain="file" path="nomi-setup-nudge.log" />
+    <exclude domain="file" path="nomi-naver-echo.log" />
     <exclude domain="file" path="nomi-beacon.log" />
     <exclude domain="file" path="nomi-google-beacon.log" />
 </full-backup-content>

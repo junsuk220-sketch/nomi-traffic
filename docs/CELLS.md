@@ -45,14 +45,15 @@
 
 | 칸 | 언제 | 멘트 | 침묵 | 테스트 |
 |---|---|---|---|---|
-| 네이버 앱 자체 음성 | 네이버가 직접 "하차 전역" · "이번 역에서 하차하세요"를 말한다 | (우리 앱 아님) | — | — |
-| 네이버 하차 준비 | 네이버 "전역" 감지, 로그만 | **말하지 않음** (네이버가 직접 말함, 2026-09-30 결정) | 항상 | `NaverPrepareAlightTest` |
+| 네이버 앱 자체 음성 | 네이버가 직접 "하차 전역" · "이번 역에서 하차하세요" · 환승을 말한다 | (우리 앱 아님) 한국어는 그대로 | — | — |
+| 네이버 하차 준비 | 네이버 "전역" 감지, 로그만 | **한국어는 말하지 않음** (네이버가 직접 말함, 2026-09-30 결정). 영어 모드는 아래 영어 이어말하기가 맡는다 | 한국어는 항상 | `NaverPrepareAlightTest` |
+| 네이버 영어 이어말하기 (`api/naverecho`) | 안내 언어가 English일 때, 네이버 302 `하차까지 1개 역·정류장` / `이번 역·정류장에서 하차` / `하차 후 환승`. 네이버 한국어 뒤 5초 | 다음 정류장: "The next stop is Daegok. Please prepare to get off." / 이번 정류장: "This stop is Daegok. Please get off here." / 환승: "Please get off here and transfer." 문·노선·출구가 있으면 이어서 말한다 | 한국어 모드 / 같은 안내 다시 / 이름 없는 곧 안내는 0.4초 이름 있는 줄을 기다림 | `NaverAlightEchoTest` |
 | 네이버 도보길안내 자동 탭 (`api/walkpath`) | 안내 중 + 화면에 `도보길안내` 버튼, 도보 구간마다 1번 | (말 안 함 — 네이버 버튼을 눌러 도보 길안내를 켬) | 버튼 없음 / 같은 구간 이미 누름 / 안내 끝 | `WalkPathGuideTest` |
 | 구글 도보 (`walk`) | 도보 단계 처음, 5분, 1분 | "걸어서 약 5분입니다." | 0분 | `GoogleCellsTest` |
 | 구글 탑승 (`board`) | 구글 알림 "OO 탑승", 노선·정류장마다 1번 | 버스: "81번 버스에 탑승하세요." / 지하철: "3호선 열차에 탑승하세요." | 같은 노선·정류장 다시 | `GoogleCellsTest` |
-| 구글 승차 (`ride`) | 승차 처음 1번 / 남은 1개일 때 1번. 남은 1개가 없고 "다음 경유지"이며 분이 남아 있으면 그때 1번 | "소만마을(중)까지 정류장 9개, 19분 남았습니다." / "다음 정류장 X에서 내리세요." | "다음 경유지 · 0분" | `GoogleCellsTest` |
-| 구글 하차 준비 (`prepare`) | 남은 정류장 2개, 정류장마다 1번 | "다음 정류장 X에서 하차 준비하세요." | — | `GooglePrepareTest` |
-| 구글 하차 (`alight`) | "다음 경유지 · 0분", 또는 그 뒤 "환승"·"도착"·도보. 정류장마다 1번 | "이번 정류장 X에서 하차하세요." | "다음 경유지"에 분이 남아 있음 | `GoogleAlightTest` |
+| 구글 승차 (`ride`) | 승차 처음 1번 / 남은 1개일 때 1번. 남은 1개가 없고 "다음 경유지"이며 분이 남아 있으면 그때 1번 | "소만마을(중)까지 정류장 9개, 19분 남았습니다." / "다음 정류장 X에서 내리세요." / EN "The next stop is X. Please get off at the next stop." | "다음 경유지 · 0분" / 남은 2개 | `GoogleCellsTest` |
+| 구글 하차 준비 (`prepare`) | 남은 정류장 2개는 전전역이라 말하지 않음 | — | 항상 | `GooglePrepareTest` |
+| 구글 하차 (`alight`) | "다음 경유지 · 0분", 또는 그 뒤 "환승"·"도착"·도보. 정류장마다 1번 | "이번 정류장 X에서 하차하세요." / EN "This stop is X. Please get off here." | "다음 경유지"에 분이 남아 있음 | `GoogleAlightTest` |
 | 구글 방면 (`api/google/direction`) | 역 근처(도보 ≤2분 또는 출구 들어가기) + 지하철 방면, 장소마다 1번 | "진접, 진접 방면입니다." | 버스만 / 멀리 있음 / 남은 정류장≥2 | `GoogleDirectionTest` |
 | 구글 출구 (`api/google/passage`) | "N 통해 들어가기/나가기", 큐마다 1번 | "5번 출구를 통해 들어가세요." / "2번 출구를 통해 나가세요." | 들어가기: 남은≥2 / 나가기: 남은≠1 | `GooglePassageTest` |
 
@@ -95,17 +96,19 @@
 | 8 좌석 | "버스 좌석은 여유입니다." | 화면 좌석 문구, 1번. |
 | 9 탑승 | "707번 버스에 탑승하세요." | 구글 알림 "OO 탑승", 노선·정류장마다 1번. 같은 탑승 알림이 다시 와도 반복하지 않음. |
 | 10 승차 | "연희동까지 정류장 24개, 46분 남았습니다." | 승차 첫 1번. 구글이 승차/탑승을 오가며 알림을 바꿔도 반복하지 않음(여정이 끝나야 초기화). 같은 문장은 2분 안에 다시 말하지 않음. |
-| 11 하차 준비 | "다음 정류장 연희동에서 하차 준비하세요." | 남은 정류장 2개, 1번. |
-| 12 내리세요 | "다음 정류장 연희동에서 내리세요." | 남은 1개, 1번. 남은 1개가 없고 "다음 경유지"이며 분이 남아 있으면 그때 1번. |
+| 11 하차 준비 | (말하지 않음) | 남은 정류장 2개는 전전역. 전역 안내는 12번이 맡는다. |
+| 12 내리세요 | "다음 정류장 연희동에서 내리세요." / EN "The next stop is Yeonhui-dong. Please get off at the next stop." | 남은 1개, 1번. 남은 1개가 없고 "다음 경유지"이며 분이 남아 있으면 그때 1번. |
 | 13 출구 나가기 | "2번 출구를 통해 나가세요." | 남은 1개일 때 "N 통해 나가기", 1번. |
-| 14 하차 | "이번 정류장 연희동에서 하차하세요." | "다음 경유지 · 0분", 또는 그 뒤 환승·도착·도보 때 1번. "다음 경유지"는 다음 정류장이다. |
+| 14 하차 | "이번 정류장 연희동에서 하차하세요." / EN "This stop is Yeonhui-dong. Please get off here." | "다음 경유지 · 0분", 또는 그 뒤 환승·도착·도보 때 1번. "다음 경유지"는 다음 정류장이다. |
 | 15 환승 | "다음 버스는 999번입니다. 12분 후 도착합니다." | "다음 경유지"와 함께 1번. 분은 안내 화면 → 알림 시각 순. 둘 다 없으면 "도착 시간은 휴대폰 화면에서 확인해 주세요." |
 
 버스 번호는 숫자를 한 자리씩 읽는다(707 → 칠공칠, 2650 → 이육오공, 70-3 → 칠공 다시 삼).
 
 ## 영어 안내
 
-안내 언어가 English일 때 우리 멘트만 해당한다. 네이버가 직접 하는 방송은 그대로다. 한국어 멘트는 위 표 그대로다.
+안내 언어가 English일 때 우리 멘트는 영어다. 네이버가 직접 하는 한국어 방송은 그대로 두고, 그 하차·환승 안내는 5초 뒤 같은 내용을 영어로 한 번 더 말한다. 한국어 멘트는 위 표 그대로다.
+
+시스템 언어가 한국어·영어가 아니고 ML Kit가 지원하면, 앱을 처음 열 때 그 언어 자료를 받으라고 안내한다. 받은 뒤에는 위 영어 멘트를 기준으로 기기 안에서 그 언어로 바꿔 말한다. 역 이름·버스 번호·출구 번호는 바꾸지 않는다. 자료나 음성이 없으면 영어로 말한다.
 
 역·정류장·행선은 역 표지와 지하철 영어 안내방송이 읽는 표기로 말한다. `정발산` → `Jeongbalsan`, `3호선` → `Line 3`, `오금행` → `Ogeum`. 사전에 없는 이름은 로마자로 읽는다.
 
@@ -114,8 +117,8 @@
 | 지하철 대기 | "The train bound for Ogeum arrives in 5 minutes." / "The train bound for Ogeum is now approaching." 행선이 없으면 "The Line 3 train arrives in 5 minutes." |
 | 다음 열차 | "The next train bound for Suseo arrives in 16 minutes." |
 | 방면 | "This train is bound for Madu." |
-| 이번 역·다음 역 | "This stop is Jeongbalsan." / "The next stop is Madu." 문 방향이 있으면 "The doors are on your right." |
-| 환승 | "You can transfer to Line 3." |
+| 이번 역·다음 역 | "The next stop is Madu. Please prepare to get off." / "This stop is Jeongbalsan. Please get off here." 문 방향이 있으면 "The doors are on your right." 출구가 있으면 "Use exit 1." |
+| 환승 | "Please get off here and transfer." 노선이 있으면 "You can transfer to Line 3." |
 | 빠른 하차·환승 | "Get off in car 7-4." / "Transfer in car 7-4." |
 | 버스 | "Bus M7412 arrives in 6 minutes." / "Bus M7412 is now approaching." |
 

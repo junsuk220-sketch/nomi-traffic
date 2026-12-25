@@ -1,5 +1,6 @@
 package nomi.android.traffic.api.google
 
+import nomi.android.traffic.voice.EnglishSpeech
 import nomi.android.traffic.voice.VoiceLang
 
 import nomi.android.traffic.api.google.board.GoogleBoard
@@ -121,6 +122,13 @@ class GoogleCellsTest {
         )!!
         assertEquals("다음 정류장 저동중고교에서 내리세요.", GoogleRide.onStep(next))
         assertNull(GoogleRide.onStep(next))
+        GoogleRide.resetForTest()
+        VoiceLang.forceForTest(VoiceLang.Mode.ENGLISH)
+        assertEquals(
+            "The next stop is ${EnglishSpeech.station("저동중고교")}. Please get off at the next stop.",
+            GoogleRide.onStep(next),
+        )
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
         val here = GoogleStepReader.read(
             "저동중고교에서 하차", "다음 경유지 · 0분 · 999(으)로 환승 · 오후 5:56", arrive,
         )!!

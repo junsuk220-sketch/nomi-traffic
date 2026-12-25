@@ -47,6 +47,7 @@ object FieldLogs {
         "nomi-google-next.log",
         "nomi-google-seat.log",
         "nomi-setup-nudge.log",
+        "nomi-naver-echo.log",
         "nomi-beacon.log",
         "nomi-google-beacon.log",
     )

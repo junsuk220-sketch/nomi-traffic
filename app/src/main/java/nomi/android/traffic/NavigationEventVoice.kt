@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import nomi.android.traffic.api.bustransfer.BusTransferShadow
+import nomi.android.traffic.api.naverecho.NaverAlightEchoShadow
 import nomi.android.traffic.api.seoulcountdown.SeoulSubwayCountdownShadow
 import nomi.android.traffic.buswait.BusWaitFieldTrace
 import nomi.android.traffic.speech.SpeechLedger
@@ -110,6 +111,14 @@ object NavigationEventVoice {
         speakNotice(context, line)
     }
 
+    /** Naver English echo only. Repeats Naver's Korean alight line in English. */
+    fun playNaverEcho(text: String) {
+        val context = appContext ?: return
+        val line = text.trim()
+        if (line.isEmpty()) return
+        speakNotice(context, line)
+    }
+
     /** Google cells only. Touches no Naver state. */
     fun playGoogle(text: String) {
         val context = appContext ?: return
@@ -159,6 +168,7 @@ object NavigationEventVoice {
         NaverNearBoardNotice.reset()
         NaverNextTrainNotice.reset()
         NaverPrepareAlight.reset()
+        NaverAlightEchoShadow.reset()
     }
 
     /** Guidance ended. Clear pin so the next trip must seed again. */
@@ -175,6 +185,7 @@ object NavigationEventVoice {
         NaverSubwayPin.reset()
         SeoulSubwayCountdownShadow.stop()
         BusTransferShadow.reset()
+        NaverAlightEchoShadow.reset()
         Log.i(NaverMapNotification.TAG, "[NAVER_PIN] cleared — guidance ended")
     }
 

@@ -1,11 +1,13 @@
 package nomi.traffic
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.util.TypedValue
 import android.view.View
 import android.widget.Button
@@ -24,6 +26,10 @@ import nomi.android.traffic.RouteCardAccess
 import nomi.android.traffic.RouteCardAdapter
 import nomi.android.traffic.RouteCardMapLaunch
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
+import nomi.android.traffic.voice.AppLanguage
+import nomi.android.traffic.voice.LangPack
+import nomi.android.traffic.voice.LangPackCopy
+import nomi.android.traffic.voice.UiTranslate
 import nomi.android.traffic.voice.VoiceLang
 
 class MainActivity : AppCompatActivity() {
@@ -35,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private var a11yDialogSkipped = false
     private var consentFromHome = false
     private var a11yOpened = false
+    private var showingLangPack = false
     private val consentBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             consentFromHome = false
@@ -43,9 +50,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         VoiceLang.attach(this)
+        LangPack.attach(this)
         a11yDialogSkipped = false
         onBackPressedDispatcher.addCallback(this, consentBack)
         render()
@@ -74,6 +86,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        if (LangPack.needsVoiceProbe(this)) {
+            dismissA11yDialog()
+            showLangPack()
+            LangPack.refreshVoice(this) {
+                if (!isDestroyed) render()
+            }
+            return
+        }
+        if (LangPack.shouldAsk(this)) {
+            dismissA11yDialog()
+            showLangPack()
+            return
+        }
+        showingLangPack = false
         val consent = A11yConsent.state(this)
         val granted = SetupSteps.all.associateWith { SetupSteps.isGranted(this, it) }
         val pending = SetupGate.firstPending(granted, consent)
@@ -132,6 +158,7 @@ class MainActivity : AppCompatActivity() {
             if (A11yConsent.isDeclined(this)) View.VISIBLE else View.GONE
         bindVoiceLangButton()
         reloadRouteCards()
+        UiTranslate.apply(this)
     }
 
     private fun bindVoiceLangButton() {
@@ -161,11 +188,14 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.voice_lang_title)
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 VoiceLang.setMode(this, modes[which])
-                bindVoiceLangButton()
+                recreate()
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+            .also { dialog ->
+                dialog.window?.decorView?.let { UiTranslate.apply(this, it) }
+            }
     }
 
     /** Settings are opened only from screens reached after 동의합니다. */
@@ -186,6 +216,72 @@ class MainActivity : AppCompatActivity() {
             render()
             if (A11yItem.entries.any { A11yNeeds.isOn(this, it) }) showTurnOffHint()
         }
+        UiTranslate.apply(this)
+    }
+
+    private fun showLangPack() {
+        if (showingLangPack && findViewById<View>(R.id.langPackPrimary) != null) return
+        showingLangPack = true
+        showingOnboarding = false
+        routeCards = null
+        setContentView(R.layout.activity_lang_pack)
+        val language = VoiceLang.systemLanguage()
+        val copy = LangPackCopy.lines(language)
+        val downloading = LangPack.needsDownload(this)
+        findViewById<TextView>(R.id.langPackTitle).text = copy.title
+        findViewById<TextView>(R.id.langPackBody).text = copy.body
+        findViewById<TextView>(R.id.langPackNative).text = if (downloading) {
+            getString(R.string.lang_pack_body, copy.nativeName)
+        } else {
+            getString(R.string.lang_pack_voice_body, copy.nativeName)
+        }
+        findViewById<TextView>(R.id.langPackAttribution).text =
+            getString(R.string.lang_pack_attribution)
+        val status = findViewById<TextView>(R.id.langPackStatus)
+        val primary = findViewById<Button>(R.id.langPackPrimary)
+        val secondary = findViewById<Button>(R.id.langPackSecondary)
+        val english = findViewById<Button>(R.id.langPackEnglish)
+        english.text = copy.english
+        english.setOnClickListener {
+            LangPack.chooseEnglish(this)
+            recreate()
+        }
+        if (downloading) {
+            findViewById<TextView>(R.id.langPackTitle).text = copy.title
+            primary.text = copy.download
+            secondary.visibility = View.GONE
+            primary.setOnClickListener {
+                status.visibility = View.VISIBLE
+                status.text = copy.downloading
+                primary.isEnabled = false
+                LangPack.download(this, language) { ok ->
+                    runOnUiThread {
+                        primary.isEnabled = true
+                        if (ok) {
+                            recreate()
+                        } else {
+                            status.text = copy.failed
+                        }
+                    }
+                }
+            }
+        } else {
+            findViewById<TextView>(R.id.langPackTitle).text = copy.voiceTitle
+            findViewById<TextView>(R.id.langPackBody).text = copy.voiceBody
+            primary.text = copy.voiceOpen
+            secondary.visibility = View.VISIBLE
+            secondary.text = copy.voiceReady
+            primary.setOnClickListener {
+                try {
+                    startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA))
+                } catch (_: Exception) {
+                }
+            }
+            secondary.setOnClickListener {
+                LangPack.forgetVoice()
+                recreate()
+            }
+        }
     }
 
     private fun leaveConsent() {
@@ -202,6 +298,9 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.a11y_consent_turn_off_later, null)
             .show()
+            .also { dialog ->
+                dialog.window?.decorView?.let { UiTranslate.apply(this, it) }
+            }
     }
 
     private fun playFirstVoiceIfNeeded(firstHome: Boolean) {
@@ -272,16 +371,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.onboardingDesc).visibility =
             if (step == SetupStep.NAVER_NOTIFY || step == SetupStep.A11Y) View.GONE else View.VISIBLE
         drawDots(findViewById(R.id.onboardingDots), index, total)
-        findViewById<Button>(R.id.onboardingAllow).setOnClickListener {
+        val openCurrentStep = View.OnClickListener {
             if (!openStep(step)) {
                 Toast.makeText(this, descOf(step), Toast.LENGTH_LONG).show()
             }
         }
+        findViewById<Button>(R.id.onboardingAllow).setOnClickListener(openCurrentStep)
+        findViewById<View>(R.id.onboardingNotifyImage).setOnClickListener(
+            if (step == SetupStep.NAVER_NOTIFY) openCurrentStep else null,
+        )
+        findViewById<View>(R.id.onboardingHintImage).setOnClickListener(
+            if (step == SetupStep.A11Y) openCurrentStep else null,
+        )
         val mapPkg = SetupSteps.mapPackage(step)
         val askConfirm = mapPkg != null && MapAppNotifyAccess.isAllowed(this, mapPkg) == null
         val allow = findViewById<Button>(R.id.onboardingAllow)
         (allow.layoutParams as LinearLayout.LayoutParams).bottomMargin =
-            if (askConfirm) dp(8) else dp(36)
+            if (askConfirm) dp(8) else dp(64)
         allow.requestLayout()
         val confirm = findViewById<Button>(R.id.onboardingConfirm)
         confirm.visibility = if (askConfirm) View.VISIBLE else View.GONE
@@ -289,6 +395,7 @@ class MainActivity : AppCompatActivity() {
             if (mapPkg != null) MapAppNotifyAccess.markConfirmed(this, mapPkg)
             render()
         }
+        UiTranslate.apply(this)
     }
 
     private fun showA11yDialog() {
@@ -311,6 +418,7 @@ class MainActivity : AppCompatActivity() {
         a11yDialog = dialog
         a11yDialogView = view
         dialog.show()
+        dialog.window?.decorView?.let { UiTranslate.apply(this, it) }
     }
 
     private fun bindA11yDialog(view: View) {

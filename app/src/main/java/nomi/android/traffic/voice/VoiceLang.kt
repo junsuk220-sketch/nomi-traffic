@@ -56,15 +56,42 @@ object VoiceLang {
         cached = mode
     }
 
-    /** True when spoken lines and TTS should be English. */
-    fun english(context: Context? = null): Boolean = when (mode(context)) {
-        Mode.KOREAN -> false
-        Mode.ENGLISH -> true
-        Mode.SYSTEM -> Locale.getDefault().language.startsWith("en", ignoreCase = true)
+    fun systemLanguage(): String = MlKitLangs.normalize(Locale.getDefault().language)
+
+    /** True when spoken lines and on-screen copy should stay Korean. */
+    fun korean(context: Context? = null): Boolean = when (mode(context)) {
+        Mode.KOREAN -> true
+        Mode.ENGLISH -> false
+        Mode.SYSTEM -> systemLanguage().startsWith("ko")
     }
 
-    fun ttsLocale(context: Context? = null): Locale =
-        if (english(context)) Locale.ENGLISH else Locale.KOREAN
+    /**
+     * True when spoken lines start from English templates.
+     * Other system languages also start from English, then translate.
+     */
+    fun english(context: Context? = null): Boolean = !korean(context)
+
+    /** Target language for on-device translation, or null when Korean or English is enough. */
+    fun translateTarget(context: Context? = null): String? {
+        if (korean(context)) return null
+        if (mode(context) == Mode.ENGLISH) return null
+        if (mode(context) == Mode.KOREAN) return null
+        val code = systemLanguage()
+        if (!MlKitLangs.needsPack(code)) return null
+        val ctx = context?.applicationContext ?: app
+        if (ctx != null && LangPack.usesEnglishFallback(ctx)) return null
+        return code
+    }
+
+    fun ttsLocale(context: Context? = null): Locale {
+        if (korean(context)) return Locale.KOREAN
+        val target = translateTarget(context)
+        val ctx = context?.applicationContext ?: app
+        if (target != null && ctx != null && LangPack.readyToSpeak(ctx, target)) {
+            return Locale.forLanguageTag(target)
+        }
+        return Locale.ENGLISH
+    }
 
     /** Unit tests keep Korean expectations. */
     fun forceForTest(mode: Mode?) {

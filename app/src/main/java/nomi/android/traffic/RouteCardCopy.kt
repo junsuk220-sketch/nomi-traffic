@@ -1,5 +1,6 @@
 package nomi.android.traffic
 
+import nomi.android.traffic.voice.VoiceLang
 import nomi.product.nav.NavigationEventSource
 import nomi.product.nav.RouteCard
 import nomi.product.nav.RouteCardMode
@@ -20,7 +21,7 @@ object RouteCardCopy {
     }
 
     fun modeLabel(mode: RouteCardMode): String = when (mode) {
-        RouteCardMode.TRANSIT -> "대중교통"
+        RouteCardMode.TRANSIT -> if (VoiceLang.korean()) "대중교통" else "Transit"
     }
 
     /** Card subtitle: transfer subway when known, else mode. */
@@ -45,17 +46,19 @@ object RouteCardCopy {
         timeZone: TimeZone = TimeZone.getDefault(),
     ): String {
         val elapsed = nowMillis - atMillis
-        if (elapsed < MINUTE_MS) return "방금 전"
+        val korean = VoiceLang.korean()
+        if (elapsed < MINUTE_MS) return if (korean) "방금 전" else "Just now"
         val todayStart = startOfDay(nowMillis, timeZone)
         if (atMillis >= todayStart) {
-            val format = SimpleDateFormat("HH:mm", Locale.KOREA)
+            val format = SimpleDateFormat("HH:mm", if (korean) Locale.KOREA else Locale.ENGLISH)
             format.timeZone = timeZone
-            return "오늘 ${format.format(Date(atMillis))}"
+            val clock = format.format(Date(atMillis))
+            return if (korean) "오늘 $clock" else "Today $clock"
         }
         val yesterdayStart = todayStart - DAY_MS
-        if (atMillis >= yesterdayStart) return "어제"
+        if (atMillis >= yesterdayStart) return if (korean) "어제" else "Yesterday"
         val days = ((todayStart - startOfDay(atMillis, timeZone)) / DAY_MS).toInt()
-        return "${days}일 전"
+        return if (korean) "${days}일 전" else "$days days ago"
     }
 
     private fun startOfDay(millis: Long, timeZone: TimeZone): Long {

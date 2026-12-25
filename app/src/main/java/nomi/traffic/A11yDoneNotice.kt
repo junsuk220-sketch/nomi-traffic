@@ -13,7 +13,7 @@ import android.view.WindowManager
 import android.widget.TextView
 
 /**
- * "설정이 완료되었습니다" when a switch is turned on after setup opened accessibility settings.
+ * Bilingual "설정이 완료되었습니다" when a switch is turned on after setup opened accessibility settings.
  * Shown only then: not after a reboot or an app update reconnects the service.
  * Drawn as an accessibility overlay: a plain Toast is suppressed while the app has no
  * notification permission yet, which is the case during first setup.
@@ -21,7 +21,7 @@ import android.widget.TextView
 object A11yDoneNotice {
 
     const val WINDOW_MS = 10 * 60_000L
-    const val SHOW_MS = 4_000L
+    const val SHOW_MS = 7_000L
     private const val PREFS = "a11y_done_notice"
 
     fun shouldShow(armedAtMs: Long, nowMs: Long): Boolean =
@@ -45,7 +45,9 @@ object A11yDoneNotice {
             A11yItem.NAVER -> R.string.a11y_done_naver
             A11yItem.GOOGLE -> R.string.a11y_done_google
         }
-        show(service, service.getString(text))
+        val raw = service.getString(text)
+        val shown = nomi.android.traffic.voice.LangPack.uiText(service, raw)
+        show(service, shown)
     }
 
     private fun show(service: AccessibilityService, text: String) {
@@ -58,7 +60,7 @@ object A11yDoneNotice {
         val view = TextView(service).apply {
             this.text = text
             setTextColor(amber)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
             setTypeface(typeface, Typeface.BOLD)
             setLineSpacing(dp(6).toFloat(), 1f)
             gravity = Gravity.CENTER

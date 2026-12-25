@@ -1,12 +1,19 @@
 package nomi.android.traffic.setupnudge
 
+import nomi.android.traffic.voice.VoiceLang
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class SetupNudgeTest {
 
     private val minute = 60_000L
+
+    @Before
+    fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
+    }
 
     @Test
     fun `off speaks once then stays quiet`() {

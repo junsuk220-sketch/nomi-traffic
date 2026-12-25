@@ -106,9 +106,16 @@ class SpeechSink(
                 }
                 if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
                     Log.w(NaverMapNotification.TAG, "[NAV_TTS] locale unsupported result=$lang locale=$voiceLocale")
-                    engineReady = false
-                    pending = null
-                    return@TextToSpeech
+                    val fallback = try {
+                        engine.setLanguage(java.util.Locale.ENGLISH)
+                    } catch (_: Exception) {
+                        TextToSpeech.LANG_NOT_SUPPORTED
+                    }
+                    if (fallback == TextToSpeech.LANG_MISSING_DATA || fallback == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        engineReady = false
+                        pending = null
+                        return@TextToSpeech
+                    }
                 }
                 try {
                     engine.setAudioAttributes(
@@ -181,7 +188,8 @@ class SpeechSink(
         try {
             val params = Bundle()
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f)
-            val code = engine.speak("음", TextToSpeech.QUEUE_FLUSH, params, WARMUP_ID)
+            val warm = if (nomi.android.traffic.voice.VoiceLang.korean(appContext)) "음" else "a"
+            val code = engine.speak(warm, TextToSpeech.QUEUE_FLUSH, params, WARMUP_ID)
             Log.i(NaverMapNotification.TAG, "[NAV_TTS] warmup speak code=$code")
             if (code != TextToSpeech.SUCCESS) onWarmed()
         } catch (e: Exception) {
@@ -246,7 +254,10 @@ class SpeechSink(
             Locale.KOREAN
         }
         try {
-            engine.setLanguage(voiceLocale)
+            val lang = engine.setLanguage(voiceLocale)
+            if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
+                engine.setLanguage(Locale.ENGLISH)
+            }
         } catch (_: Exception) {
         }
         seq += 1
@@ -256,7 +267,8 @@ class SpeechSink(
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, SPEAK_VOLUME)
         // Korean cells keep "2650번"; TTS hears "이육오공번". English keeps digits as-is.
         val heard = if (nomi.android.traffic.voice.VoiceLang.english(appContext)) {
-            nomi.android.traffic.voice.EnglishSpeech.forSpeech(text)
+            val english = nomi.android.traffic.voice.EnglishSpeech.forSpeech(text)
+            nomi.android.traffic.voice.LangPack.translateOrEnglish(appContext, english)
         } else {
             SpeechPronounce.forTts(text)
         }

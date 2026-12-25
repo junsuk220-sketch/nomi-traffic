@@ -64,15 +64,11 @@ object GoogleLines {
     }
 
     fun getOffNext(stop: String, noun: String): String =
-        if (en()) "The next stop is ${EnglishSpeech.station(stop)}."
+        if (en()) "The next stop is ${EnglishSpeech.station(stop)}. Please get off at the next stop."
         else "다음 $noun ${stop}에서 내리세요."
 
-    fun prepareAlight(stop: String, noun: String): String =
-        if (en()) "The next stop is ${EnglishSpeech.station(stop)}."
-        else "다음 $noun ${stop}에서 하차 준비하세요."
-
     fun alightHere(stop: String, noun: String): String =
-        if (en()) "This stop is ${EnglishSpeech.station(stop)}."
+        if (en()) "This stop is ${EnglishSpeech.station(stop)}. Please get off here."
         else "이번 $noun ${stop}에서 하차하세요."
 
     fun transfer(bus: Boolean, line: String, minutes: Int?): String {

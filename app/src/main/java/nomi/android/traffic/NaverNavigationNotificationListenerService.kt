@@ -21,6 +21,7 @@ import nomi.android.traffic.api.nexttrain.NextTrainDebug
 import nomi.android.traffic.api.bangmyeon.NaverDirectionConfirmShadow
 import nomi.android.traffic.api.fastcar.FastCarShadow
 import nomi.android.traffic.api.google.GoogleFeed
+import nomi.android.traffic.api.naverecho.NaverAlightEchoShadow
 import nomi.android.traffic.api.google.read.GoogleStepReader
 import nomi.android.traffic.setupnudge.SetupNudgeShadow
 import nomi.traffic.MapAppNotifyAccess
@@ -65,6 +66,7 @@ class NaverNavigationNotificationListenerService : NotificationListenerService()
         NextTrainDebug.emit("feed_attached notification")
         BusTransferDebug.attach(filesDir)
         BusTransferDebug.emit("feed_attached notification")
+        NaverAlightEchoShadow.attach(filesDir)
         NaverTripStartDebug.attach(filesDir)
         activeNotifications.orEmpty().forEach { onNotificationPosted(it) }
     }
@@ -259,6 +261,10 @@ class NaverNavigationNotificationListenerService : NotificationListenerService()
         }
         try {
             FastCarShadow.tick(title, listOfNotNull(text, bigText))
+        } catch (_: Throwable) {
+        }
+        try {
+            NaverAlightEchoShadow.tick(title, text, bigText, nowbarPrimary, nowbarSecondary)
         } catch (_: Throwable) {
         }
         NaverRideObservationLog.recordNotification(

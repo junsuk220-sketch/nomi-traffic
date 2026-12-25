@@ -19,6 +19,14 @@ internal object EnglishStationNames {
         return null
     }
 
+    fun englishNames(): List<String> =
+        (STATIONS.values + LINES.values + listOf(
+            "the inner circle",
+            "the outer circle",
+            "express",
+            "local",
+        )).distinct().sortedByDescending { it.length }
+
     fun lineFromEnglish(raw: String): String? {
         val text = raw.trim()
         val named = LINES.entries

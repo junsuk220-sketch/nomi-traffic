@@ -1,5 +1,6 @@
 package nomi.android.traffic
 
+import nomi.android.traffic.voice.VoiceLang
 import nomi.product.nav.FileRouteCardStore
 import nomi.product.nav.InMemoryRouteCardStore
 import nomi.product.nav.NavigationEventSource
@@ -7,12 +8,18 @@ import nomi.product.nav.RouteCard
 import nomi.product.nav.RouteCardMode
 import nomi.product.nav.RouteCardRepository
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import java.nio.file.Files
 import java.util.Calendar
 import java.util.TimeZone
 
 class RouteCardRepositoryTest {
+
+    @Before
+    fun setUp() {
+        VoiceLang.forceForTest(VoiceLang.Mode.KOREAN)
+    }
 
     @Test
     fun `recent cards are newest first`() {

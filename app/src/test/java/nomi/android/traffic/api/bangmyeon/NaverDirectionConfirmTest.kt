@@ -25,7 +25,7 @@ class NaverDirectionConfirmTest {
         NaverDirectionConfirmShadow.reset()
         NaverDirectionConfirmShadow.say = NavigationEventVoice::playDirectionConfirm
         NaverNearBoardNotice.reset()
-        VoiceLang.forceForTest(null)
+        VoiceLang.resetForTest()
     }
 
     @Test
