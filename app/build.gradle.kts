@@ -23,9 +23,23 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("release") {
+            val store = localProp("TRAFFIC_STORE_FILE")
+            if (store.isNotBlank() && file(store).exists()) {
+                storeFile = file(store)
+                storePassword = localProp("TRAFFIC_STORE_PASSWORD")
+                keyAlias = localProp("TRAFFIC_KEY_ALIAS")
+                keyPassword = localProp("TRAFFIC_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Without the upload key in local.properties the bundle is left unsigned.
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 
@@ -49,13 +63,15 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-fun seoulSubwayApiKey(): String {
+fun seoulSubwayApiKey(): String = localProp("SEOUL_SUBWAY_API_KEY")
+
+fun localProp(name: String): String {
     val props = Properties()
     val file = rootProject.file("local.properties")
     if (file.exists()) {
         file.inputStream().use { props.load(it) }
     }
-    return props.getProperty("SEOUL_SUBWAY_API_KEY", "").trim()
+    return props.getProperty(name, "").trim()
 }
 
 fun quote(value: String): String =
